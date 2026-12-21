@@ -1,0 +1,11 @@
+{
+  "NVDA": ["AMD", "AVGO", "MRVL"],
+  "MSFT": ["GOOGL", "AMZN", "ORCL"],
+  "COHR": ["LITE", "GLW", "AAOI"],
+  "VRT": ["ETN", "NVT", "HUBB"],
+  "AVGO": ["MRVL", "QCOM", "NVDA"],
+  "GOOGL": ["META", "MSFT", "AMZN"],
+  "META": ["GOOGL", "SNAP", "PINS"],
+  "NU": ["SOFI", "INTR", "STNE"],
+  "QQQ": [], "SMH": []
+}
