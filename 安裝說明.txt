@@ -1,12 +1,10 @@
-Portfolio Lab 4.1 增量升級（不重建網站）
-請先在原網站匯出私人持股備份。原 v4 持股會沿用同一瀏覽器的 localStorage。
-1. 解壓縮 ZIP。在原 stock-analysis GitHub repo 的 Code > Add file > Upload files，上傳 manage_watchlist.py 到根目錄，並拖曳整個 site 資料夾（只有 index.html、app.js、style.css），確認 site/ 路徑後 Commit changes。若拖曳資料夾失敗，在 GitHub 先開啟 site 資料夾，再上傳這三個檔案。
-2. .github/workflows/update.yml 用原本 GitHub 的檔案編輯器取代：開啟既有 update.yml → 鉛筆 → Ctrl+A → 貼上這次 ZIP 內同一檔案全部內容 → Commit changes。不要把 update.yml 上傳到根目錄。
-3. 不要上傳或覆寫 watchlist.json 或 site/data.json。不要上傳本說明、ZIP 或私人備份。
-4. Actions > Update and publish Portfolio Lab > Run workflow > action: refresh > Run workflow。成功後重新整理原網址；頁首應顯示 PORTFOLIO LAB 4.1。
-5. 手機新增：輸入代號、同業可填 0–3 個，按新增至我的名單。編輯或移除只改本機資料，不會改公開 watchlist。
-6. 全新股票：按「開啟 GitHub 更新股票資料」→ 登入（若需要）→ Run workflow → action: add → ticker（例如自行選擇的有效代號）→ peers（逗號隔開；已存在代號留空會保留原同業）→ Run workflow。完成後返回網站按重新讀取。公開資料庫需要更新成功；報價可能因資料供應商限制而缺失。
-7. 如要停止公開股票更新：Run workflow → action: remove → ticker → Run workflow。這不會刪除過去已公開的資料或各裝置上的私人記錄；本機仍可獨立移除。如需更改同業，在 add 操作填入代號與新名單。
-8. 持股管理：編輯，輸入股數/每股成本，保存；清除持股保留觀察，移除會清除本機成本/數量。匯出 v4.1 備份或匯入 v4 舊格式。不同幣別分開顯示；缺價、缺成本會明確標示。未實作跨裝置同步、交易紀錄或股息。
-安全：不需要 Personal Access Token，不輸入密碼至網站。GitHub 網頁公開，公開股票名單及分析結果可被別人查看，個人名單與持股資料只保存在本機瀏覽器。瀏覽器清除資料會遺失，請自行備份。網站為靜態，不能自行寫入 GitHub 或盤中抓任意新股票。
-測試：Python 新增、移除、欄位驗證、JavaScript 語法和模擬 DOM 資料流程測試；未直接部署到使用者 GitHub，也未實測新股票 Yahoo Finance 線上報價。
+Portfolio Lab 4.2 — GitHub 增量升級
+適用於現有 V4.0 或 V4.1，不需新建 Repository，不覆蓋歷史資料。
+1. 在舊網站先匯出私人持股備份，再解壓縮本 ZIP。
+2. 原 stock-analysis Repository → Code → Add file → Upload files。上傳 update.py、quant.py、manage_watchlist.py 到根目錄，拖曳整個 site 資料夾（僅 app.js、index.html、style.css），確認資料夾路徑，Commit changes。README/安裝說明不要上傳。不要覆寫 watchlist.json、site/data.json，不要上傳 ZIP。
+3. 如果已升級 V4.1，現有工作流程可直接沿用；若仍為 V4.0，打開原本 .github/workflows/update.yml 的 GitHub 編輯畫面，將本 ZIP 中的同名檔案完整內容取代並 Commit changes。不要上傳到根目錄。
+4. Actions → Update and publish Portfolio Lab → Run workflow。選 refresh（若有欄位），成功後重新讀取原網址。頁首顯示 4.2，個股應有 PEG 計算依據、因子細項與缺值原因。若全數來源更新失敗，舊資料保留，請檢查 Actions 日誌。
+PEG：Forward PEG = (股價 / 下一財年共識 EPS) / (下一財年 EPS 相對本財年預估年增率，百分比數值)。兩年 EPS 均正、成長正、各至少2位分析師且幣別可確認才產生分數用 PEG。Yahoo PEG 原始欄位、歷史年度 PEG 分開呈現；歷史 PEG=股價/最近年度稀釋EPS，再除以該年度EPS年增率。年度EPS可能受拆股及重編影響。兩種口徑不混填，歷史 PEG 不參與 Forward PEG 排名。若資料不全仍顯示 — 與原因。金融、REIT、ETF 不強套一般 PEG。
+五因子：權重25/30/20/10/15。固定基準0–100線性插值，透明設定於 quant.py，非統計校準、未回測；一般股票與金融業模型分開。各指標有同產業分類、同類型、至少3家公司可比較時採固定基準60%＋縮端同業百分位40%；不足時採固定基準並標示。當因子有至少2項且60%指標齊全才給因子分，總分至少4因子且估值、成長、獲利有效，因子權重覆蓋率≥80%、加權指標覆蓋率≥70%。缺值不等於零；同業覆蓋及有效指標數均顯示。過舊或本次完整財報更新失敗的資料不參與排名；盤中行情更新保留完整資料快照的評分。評級只是分數區間非買賣指標；A≥85，B≥70，C≥55，D≥40，E≥25，F<25。金融業基準仍是簡化，不適用於每種金融商業模式。
+歷史：既有 data.json 保留，新的每日評分標記 4.2，舊分數不能直接與新模型比較。新版沿用 V4.1 私人持股保存及備份功能。公開網站、個人資料只在瀏覽器保存，無跨裝置同步。
+測試：已用模擬來源資料完成 PEG、因子、資料缺漏、跨產業排除、Python/JS 語法、完整更新、盤中更新、舊歷史保留與私人持股管理測試。未直接部署到你的 GitHub，未用實際 Yahoo Finance 網路資料驗證。PEG 可能因財報幣別、預期成長或資料缺漏而持續不顯示，不虛構數值。
