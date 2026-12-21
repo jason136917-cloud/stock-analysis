@@ -1,0 +1,12 @@
+Portfolio Lab 4.1 增量升級（不重建網站）
+請先在原網站匯出私人持股備份。原 v4 持股會沿用同一瀏覽器的 localStorage。
+1. 解壓縮 ZIP。在原 stock-analysis GitHub repo 的 Code > Add file > Upload files，上傳 manage_watchlist.py 到根目錄，並拖曳整個 site 資料夾（只有 index.html、app.js、style.css），確認 site/ 路徑後 Commit changes。若拖曳資料夾失敗，在 GitHub 先開啟 site 資料夾，再上傳這三個檔案。
+2. .github/workflows/update.yml 用原本 GitHub 的檔案編輯器取代：開啟既有 update.yml → 鉛筆 → Ctrl+A → 貼上這次 ZIP 內同一檔案全部內容 → Commit changes。不要把 update.yml 上傳到根目錄。
+3. 不要上傳或覆寫 watchlist.json 或 site/data.json。不要上傳本說明、ZIP 或私人備份。
+4. Actions > Update and publish Portfolio Lab > Run workflow > action: refresh > Run workflow。成功後重新整理原網址；頁首應顯示 PORTFOLIO LAB 4.1。
+5. 手機新增：輸入代號、同業可填 0–3 個，按新增至我的名單。編輯或移除只改本機資料，不會改公開 watchlist。
+6. 全新股票：按「開啟 GitHub 更新股票資料」→ 登入（若需要）→ Run workflow → action: add → ticker（例如自行選擇的有效代號）→ peers（逗號隔開；已存在代號留空會保留原同業）→ Run workflow。完成後返回網站按重新讀取。公開資料庫需要更新成功；報價可能因資料供應商限制而缺失。
+7. 如要停止公開股票更新：Run workflow → action: remove → ticker → Run workflow。這不會刪除過去已公開的資料或各裝置上的私人記錄；本機仍可獨立移除。如需更改同業，在 add 操作填入代號與新名單。
+8. 持股管理：編輯，輸入股數/每股成本，保存；清除持股保留觀察，移除會清除本機成本/數量。匯出 v4.1 備份或匯入 v4 舊格式。不同幣別分開顯示；缺價、缺成本會明確標示。未實作跨裝置同步、交易紀錄或股息。
+安全：不需要 Personal Access Token，不輸入密碼至網站。GitHub 網頁公開，公開股票名單及分析結果可被別人查看，個人名單與持股資料只保存在本機瀏覽器。瀏覽器清除資料會遺失，請自行備份。網站為靜態，不能自行寫入 GitHub 或盤中抓任意新股票。
+測試：Python 新增、移除、欄位驗證、JavaScript 語法和模擬 DOM 資料流程測試；未直接部署到使用者 GitHub，也未實測新股票 Yahoo Finance 線上報價。
