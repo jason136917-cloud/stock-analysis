@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 from valuation import dcf
-VERSION='4.6'
+VERSION='4.7'
 DEFAULT={'growth':.08,'discount':.11,'terminal':.025,'mos':.20,'premium':.30,'roe':None}
 def number(x):
     try:
@@ -94,15 +94,15 @@ def model_inputs(item,peers):
     cagrs=item.get('annual_data',{}).get('cagr',{})
     gs=[v['value'] for k,v in cagrs.items() if k in ('revenue','fcf') and v.get('years',0)>=2.9 and number(v.get('value')) is not None]
     if number(e.get('fy_growth')) is not None and (number(e.get('fy0_analysts')) or 0)>=2 and (number(e.get('fy1_analysts')) or 0)>=2:gs.append(e['fy_growth'])
-    assumed=max(-10,min(20,float(np.median(gs)))) if gs else 8.
+    assumed=max(-10,min(30 if len(gs)>=2 else 20,float(np.median(gs)))) if gs else 8.
     from valuation_coverage import scenario_inputs
     scenario=scenario_inputs(item,peers) if profile=='standard' else {}
     return {'scenario':scenario,'growth_assumption':assumed/100,'growth_sources':len(gs),'industry_ev_value':ev_value,'industry_ev_label':ev_label,'industry_sales_value':sales_value,'industry_pb_value':pb_value,'profile':profile,'fcf_per_share':item.get('dcf_data',{}).get('fcf_per_share') if profile=='standard' else None,'peer_pe':pe,'peer_count':len(multiples),'fy1':fy1,'historical_pe':historical,'historical_count':len(hp),'ttm_eps':item.get('eps'),'bank':item.get('bank',False),'book':item.get('book'),'roe':item.get('roe')}
 def fade_dcf(f,g,r,t):
-    if not positive(f) or not (-.9<=g<=.5 and 0<=t<=.08 and r-t>=.02):return None
+    if not positive(f) or not (-.9<=g<=.5 and 0<=t<=.08 and r-t>=.0199999999):return None
     total=0;flow=f
     for y in range(1,11):
-        w=1 if y<=5 else (10-y)/5
+        w=1 if y<=5 else max(0,(9-y)/4)
         flow*=1+g*w+t*(1-w)
         total+=flow/(1+r)**y
     tv=flow*(1+t)/(r-t)/(1+r)**10
@@ -113,8 +113,8 @@ def composite(inputs,a=None):
     profile=inputs.get('profile');g=a['growth'];r=a['discount'];t=a['terminal'];mos=a['mos'];premium=a['premium']
     def add(name,v,w):
         if positive(v):models.append({'name':name,'value':float(v),'weight':w,'family':'cashflow' if 'DCF' in name else 'asset' if 'P/B' in name else 'multiples'})
-    if not all(math.isfinite(v) for v in [g,r,t,mos,premium]) or not (-.9<=g<=.5 and 0<r<=.5 and 0<=t<=.08 and r-t>=.02 and 0<=mos<=.9 and 0<=premium<=1):return {'models':[],'fair':None,'buy':None,'sell':None,'spread':None}
-    if profile=='standard' and positive(f):add('10年收斂 DCF',fade_dcf(f,g,r,t),40)
+    if not all(math.isfinite(v) for v in [g,r,t,mos,premium]) or not (-.9<=g<=.5 and 0<r<=.5 and 0<=t<=.08 and r-t>=.0199999999 and 0<=mos<=.9 and 0<=premium<=1):return {'models':[],'fair':None,'buy':None,'sell':None,'spread':None}
+    if profile=='standard' and positive(f):add('10年三階段 DCF',fade_dcf(f,g,r,t),40)
     if profile in ('standard','financial'):
         if positive(inputs.get('peer_pe')) and positive(inputs.get('fy1')):add('同業預估 P/E',inputs['peer_pe']*inputs['fy1'],35)
         if positive(inputs.get('historical_pe')) and positive(inputs.get('ttm_eps')):add('歷史 P/E',inputs['historical_pe']*inputs['ttm_eps'],25)

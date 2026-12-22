@@ -11,6 +11,7 @@ from valuation import dcf
 from research import VERSION, health, model_inputs, composite, ttm as checked_ttm
 from fundamentals import annual_history, screen, normalized_fcf
 from valuation_coverage import quality_check
+from decision_data import adjusted_history, earnings_surprise, revenue_scenario_inputs
 
 ROOT=Path(__file__).resolve().parent
 PATH=ROOT/'site'/'data.json'
@@ -55,6 +56,8 @@ def fetch(symbol,previous=None):
     h=safe(lambda:t.history(period='5y',auto_adjust=False),pd.DataFrame())
     c=h['Close'].dropna() if 'Close' in h else pd.Series(dtype=float)
     adj=h['Adj Close'].dropna() if 'Adj Close' in h else c
+    adjusted=adjusted_history(h['Adj Close']) if 'Adj Close' in h else []
+    surprise=earnings_surprise(safe(lambda:t.get_earnings_history(),pd.DataFrame()),now)
     rev=safe(lambda:t.get_eps_revisions(),pd.DataFrame())
     trend=safe(lambda:t.get_eps_trend(),pd.DataFrame())
     estimates=safe(lambda:t.get_earnings_estimate(),pd.DataFrame())
@@ -99,7 +102,7 @@ def fetch(symbol,previous=None):
     hp=historical_pe(c,row(f,'Diluted EPS')) if len(c) and curr and curr==fc else pd.Series(dtype=float)
     annual_hp=annual_reference_pe(c,annual_data) if len(c) and curr and curr==fc else pd.Series(dtype=float)
     quality=quality_check(px,n(c.iloc[-1]) if len(c) else None,cap,shares,n(i.get('trailingEps')),n(i.get('trailingPE')))
-    return {'ticker':symbol,'research_version':VERSION,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(adj),'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':'Yahoo quote; fetched time','quote_time':n(i.get('regularMarketTime')),'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
+    return {'ticker':symbol,'research_version':VERSION,'adjusted_history':adjusted,'earnings_surprise':surprise,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(h['Adj Close']) if 'Adj Close' in h else {},'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':'Yahoo quote; fetched time','quote_time':n(i.get('regularMarketTime')),'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
 def clean(obj):
     if isinstance(obj,dict): return {k:clean(v) for k,v in obj.items()}
     if isinstance(obj,(list,tuple)): return [clean(x) for x in obj]
@@ -150,6 +153,7 @@ def main():
                 continue
             ps=[stocks[p] for p in watch[s]]
             item['valuation_inputs']=model_inputs(item,ps)
+            item['valuation_inputs']['revenue_scenario']=revenue_scenario_inputs(item,ps)
             item['summary']=composite(item['valuation_inputs'])
     hist=prior.get('history',{})
     notes=[]; alert_state=dict(prior.get('alert_state',{})) if prior.get('research_version')==VERSION else {}; alert_events=[]
@@ -161,7 +165,7 @@ def main():
             day=str(now.astimezone(ZoneInfo('America/New_York')).date())
             # only full data run; on same day replace
             h=hist.get(s,[]); h=[x for x in h if x['day']!=day]
-            h.append({'day':day,'model':MODEL,'valuation_model':VERSION,'price':p,'fair':fair,'filing':item.get('filing'),'quant':groups[s]['ratings'].get(s,{}).get('Quant')})
+            h.append({'day':day,'model':MODEL,'valuation_model':VERSION,'price':p,'fair':fair,'filing':item.get('filing'),'quant':groups[s]['ratings'].get(s,{}).get('Quant'),'coverage':groups[s]['ratings'].get(s,{}).get('Factor Coverage %'),'buy':item.get('summary',{}).get('buy'),'sell':item.get('summary',{}).get('sell'),'families':item.get('summary',{}).get('families'),'spread':item.get('summary',{}).get('spread'),'qualified':bool(item.get('summary',{}).get('families',0)>=2 and item.get('summary',{}).get('spread',1)<=.75 and not item.get('quality',{}).get('blocked') and not item.get('fund_error') and item.get('profile')=='standard' and item.get('health',{}).get('coverage',0)>=5 and not any(f['level']=='high' for f in item.get('health',{}).get('flags',[])) and item.get('filing') and (now.date()-datetime.fromisoformat(item['filing']).date()).days<=210 and item.get('quote_time') and 0<=now.timestamp()-item['quote_time']<=5*86400)})
             hist[s]=h[-730:]
             before=old.get(s,{}).get('filing')
             if before and item.get('filing') and before!=item['filing']: notes.append(f'{s}: 財報期間變更')
