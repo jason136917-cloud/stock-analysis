@@ -35,7 +35,7 @@ function checkAlerts(){
 function portfolioScenario(years){
  const totals={},missing=[];
  for(let s of Object.keys(holdings).filter(isHeld)){
-   const x=data.stocks[s],h=holdings[s];if(!freshStock(x)){missing.push(s);continue}
+   const x=data.stocks[s],h=holdings[s];if(!quoteReady(x)){missing.push(s);continue}
    const a=totals[x.currency]??={value:0,covered:0,scenarioValue:0,bear:0,base:0,bull:0};
    const v=h.qty*x.price;a.value+=v;let sc=longScenario(x,years);
    if(sc){a.covered+=v;if(sc.fallback)a.scenarioValue+=v;for(let k of ['bear','base','bull'])a[k]+=v*sc[k].multiple}
@@ -46,7 +46,7 @@ function portfolioScenario(years){
 function dcfSensitivity(f,g,r,t,valid){
  if(!valid||!num(f)||f<=0)return '<p class="hint">未取得合格的現金流基礎，DCF 和 Reverse DCF 不強算。</p>';
  let rates=[r-.02,r,r+.02],growth=[Math.max(-.9,g-.05),g,Math.min(.5,g+.05)];
- let total=dcf(f,g,r,t),flow=f;for(let y=1;y<=10;y++){let w=y<=5?1:(10-y)/5;flow*=1+g*w+t*(1-w)}
+ let total=dcf(f,g,r,t),flow=f;for(let y=1;y<=10;y++){let w=y<=5?1:Math.max(0,(9-y)/4);flow*=1+g*w+t*(1-w)}
  let share=flow*(1+t)/(r-t)/(1+r)**10/total*100;
  return '<h3>DCF 敏感度（成長率 × 折現率）</h3><p class="hint">終值占估值 '+fmt(share)+'%'+(share>75?'，估值高度依賴長期假設。':'。')+' 若逆向 DCF 無解，代表超出 -90%～50% 的起始成長率搜尋範圍。</p><div class="wrap"><table><thead><tr><th>成長率 / 折現率</th>'+rates.map(v=>'<th>'+fmt(v*100)+'%</th>').join('')+'</tr></thead><tbody>'+growth.map(v=>'<tr><td>'+fmt(v*100)+'%</td>'+rates.map(rr=>'<td>'+fmt(dcf(f,v,rr,t))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
