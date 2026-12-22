@@ -19,8 +19,8 @@ on:
         type: string
         required: false
   schedule:
-    - cron: '30 22 * * 1-5'
-    - cron: '10,40 14-21 * * 1-5'
+    - cron: '30 22 * * *'
+    - cron: '10,40 13-21 * * 1-5'
 permissions:
   contents: write
   pages: write
@@ -46,7 +46,7 @@ jobs:
         run: python manage_watchlist.py
       - name: Update analysis
         run: |
-          if [ "${{ github.event.schedule }}" = '10,40 14-21 * * 1-5' ]; then
+          if [ "${{ github.event.schedule }}" = '10,40 13-21 * * 1-5' ]; then
             python update.py --quotes
           else
             python update.py
@@ -57,6 +57,11 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add site/data.json watchlist.json
           git diff --cached --quiet || (git commit -m "Update public valuation data" && git push)
+      - name: Send optional Telegram alerts
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
