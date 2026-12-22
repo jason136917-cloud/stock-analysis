@@ -149,3 +149,13 @@ def historical_pe(close,eps):
     c=c.sort_index().resample('ME').last().dropna(); t=t.dropna()
     if t.empty: return pd.Series(dtype=float)
     aligned=t.reindex(c.index,method='ffill',tolerance=pd.Timedelta(days=150)); return (c/aligned.where(aligned>0)).dropna()
+
+def annual_reference_pe(close,history):
+    """Separate annual EPS proxy, not TTM. Not a point-in-time backtest."""
+    records={pd.Timestamp(r['date'])+pd.Timedelta(days=120):finite(r.get('eps')) for r in history.get('rows',[])}
+    e=pd.Series(records,dtype=float).sort_index().dropna()
+    if e.empty:return pd.Series(dtype=float)
+    c=close.copy();c.index=pd.DatetimeIndex(c.index).tz_localize(None)
+    c=c.sort_index().resample('ME').last().dropna()
+    aligned=e.reindex(c.index,method='ffill',tolerance=pd.Timedelta(days=400))
+    return (c/aligned.where(aligned>0)).dropna()

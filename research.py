@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 from valuation import dcf
-VERSION='4.5'
+VERSION='4.6'
 DEFAULT={'growth':.08,'discount':.11,'terminal':.025,'mos':.20,'premium':.30,'roe':None}
 def number(x):
     try:
@@ -59,7 +59,7 @@ def model_inputs(item,peers):
     e=item.get('peg_detail') or {}
     multiples=[]; ev_multiples=[]; pb_multiples=[]; sales_multiples=[]
     for p in peers:
-        if p.get('error') or p.get('fund_error') or p.get('profile')!=profile or not item.get('sector') or p.get('sector')!=item.get('sector') or not p.get('valuation_eligible'):continue
+        if p.get('quality',{}).get('blocked') or p.get('error') or p.get('fund_error') or p.get('profile')!=profile or not item.get('sector') or p.get('sector')!=item.get('sector') or not p.get('valuation_eligible'):continue
         if p.get('industry')==item.get('industry') and item.get('industry'):
             pm=p.get('metrics') or {}
             if profile=='standard' and positive(pm.get('EV/EBITDA')):ev_multiples.append(pm['EV/EBITDA'])
@@ -69,10 +69,10 @@ def model_inputs(item,peers):
             if item.get('bank') and p.get('bank') and positive(pm.get('P/B')) and number(p.get('roe')) is not None and number(item.get('roe')) is not None and abs(p['roe']-item['roe'])<=.05:pb_multiples.append(pm['P/B'])
         if p.get('industry')!=item.get('industry') or not item.get('industry'):continue
         v=p.get('peg_detail') or {}
-        if positive(v.get('fy1_pe')) and (number(v.get('fy1_analysts')) or 0)>=2 and (not e.get('methodology') or not v.get('methodology') or e['methodology']==v['methodology']):
+        if positive(v.get('fy1_pe')) and 5<=v['fy1_pe']<=60 and (number(v.get('fy1_analysts')) or 0)>=2 and e.get('methodology') and e.get('methodology')==v.get('methodology'):
             multiples.append(float(v['fy1_pe']))
     pe=float(np.median(multiples)) if len(multiples)>=2 else None
-    hp=[float(z[1]) for z in item.get('historical_pe',[]) if len(z)==2 and positive(z[1])]
+    hp=[float(z[1]) for z in item.get('historical_pe',[]) if len(z)==2 and positive(z[1]) and 3<=z[1]<=80]
     # Minimum twelve monthly observations, not claimed to be a full five years.
     historical=float(np.median(hp)) if len(hp)>=12 else None
     fy1=number(e.get('fy1')) if (number(e.get('fy1_analysts')) or 0)>=2 and positive(e.get('fy1_pe')) else None
@@ -95,7 +95,9 @@ def model_inputs(item,peers):
     gs=[v['value'] for k,v in cagrs.items() if k in ('revenue','fcf') and v.get('years',0)>=2.9 and number(v.get('value')) is not None]
     if number(e.get('fy_growth')) is not None and (number(e.get('fy0_analysts')) or 0)>=2 and (number(e.get('fy1_analysts')) or 0)>=2:gs.append(e['fy_growth'])
     assumed=max(-10,min(20,float(np.median(gs)))) if gs else 8.
-    return {'growth_assumption':assumed/100,'growth_sources':len(gs),'industry_ev_value':ev_value,'industry_ev_label':ev_label,'industry_sales_value':sales_value,'industry_pb_value':pb_value,'profile':profile,'fcf_per_share':item.get('dcf_data',{}).get('fcf_per_share') if profile=='standard' else None,'peer_pe':pe,'peer_count':len(multiples),'fy1':fy1,'historical_pe':historical,'historical_count':len(hp),'ttm_eps':item.get('eps'),'bank':item.get('bank',False),'book':item.get('book'),'roe':item.get('roe')}
+    from valuation_coverage import scenario_inputs
+    scenario=scenario_inputs(item,peers) if profile=='standard' else {}
+    return {'scenario':scenario,'growth_assumption':assumed/100,'growth_sources':len(gs),'industry_ev_value':ev_value,'industry_ev_label':ev_label,'industry_sales_value':sales_value,'industry_pb_value':pb_value,'profile':profile,'fcf_per_share':item.get('dcf_data',{}).get('fcf_per_share') if profile=='standard' else None,'peer_pe':pe,'peer_count':len(multiples),'fy1':fy1,'historical_pe':historical,'historical_count':len(hp),'ttm_eps':item.get('eps'),'bank':item.get('bank',False),'book':item.get('book'),'roe':item.get('roe')}
 def fade_dcf(f,g,r,t):
     if not positive(f) or not (-.9<=g<=.5 and 0<=t<=.08 and r-t>=.02):return None
     total=0;flow=f
@@ -110,7 +112,7 @@ def composite(inputs,a=None):
     f=inputs.get('fcf_per_share');models=[]
     profile=inputs.get('profile');g=a['growth'];r=a['discount'];t=a['terminal'];mos=a['mos'];premium=a['premium']
     def add(name,v,w):
-        if positive(v):models.append({'name':name,'value':float(v),'weight':w})
+        if positive(v):models.append({'name':name,'value':float(v),'weight':w,'family':'cashflow' if 'DCF' in name else 'asset' if 'P/B' in name else 'multiples'})
     if not all(math.isfinite(v) for v in [g,r,t,mos,premium]) or not (-.9<=g<=.5 and 0<r<=.5 and 0<=t<=.08 and r-t>=.02 and 0<=mos<=.9 and 0<=premium<=1):return {'models':[],'fair':None,'buy':None,'sell':None,'spread':None}
     if profile=='standard' and positive(f):add('10年收斂 DCF',fade_dcf(f,g,r,t),40)
     if profile in ('standard','financial'):
@@ -125,8 +127,8 @@ def composite(inputs,a=None):
         roe=a.get('roe') if a.get('roe') is not None else inputs.get('roe')
         if positive(inputs.get('book')) and positive(roe) and roe>=t and roe<=.5:
             add('合理 P/B（穩定成長）',inputs['book']*(roe-t)/(r-t),40)
-    if not models:return {'models':[],'fair':None,'buy':None,'sell':None,'spread':None}
+    if not models:return {'models':[],'fair':None,'buy':None,'sell':None,'spread':None,'families':0}
     w=sum(m['weight'] for m in models)
     fair=sum(m['value']*m['weight'] for m in models)/w
     low=min(m['value'] for m in models);high=max(m['value'] for m in models)
-    return {'models':models,'fair':fair,'buy':min(fair*(1-mos),low),'sell':max(fair*(1+premium),high),'spread':(high/low-1) if len(models)>1 else None}
+    return {'models':models,'families':len(set(m['family'] for m in models)),'fair':fair,'buy':min(fair*(1-mos),low),'sell':max(fair*(1+premium),high),'spread':(high/low-1) if len(models)>1 else None}

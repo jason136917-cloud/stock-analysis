@@ -6,10 +6,11 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import numpy as np
 import yfinance as yf
-from quant import scores, WEIGHTS, MODEL, historical_pe, revision_score, eps_trend, forward_peg, historical_peg
+from quant import scores, WEIGHTS, MODEL, historical_pe, annual_reference_pe, revision_score, eps_trend, forward_peg, historical_peg
 from valuation import dcf
 from research import VERSION, health, model_inputs, composite, ttm as checked_ttm
 from fundamentals import annual_history, screen, normalized_fcf
+from valuation_coverage import quality_check
 
 ROOT=Path(__file__).resolve().parent
 PATH=ROOT/'site'/'data.json'
@@ -96,7 +97,9 @@ def fetch(symbol,previous=None):
     if profile!='standard':
         for k in ['FCF殖利率%','FCF YoY%','EV/EBITDA','PEG (Yahoo)','Forward PEG','Historical PEG (annual)']: metrics[k]=None
     hp=historical_pe(c,row(f,'Diluted EPS')) if len(c) and curr and curr==fc else pd.Series(dtype=float)
-    return {'ticker':symbol,'research_version':VERSION,'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(adj),'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':'Yahoo quote; fetched time','quote_time':n(i.get('regularMarketTime')),'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
+    annual_hp=annual_reference_pe(c,annual_data) if len(c) and curr and curr==fc else pd.Series(dtype=float)
+    quality=quality_check(px,n(c.iloc[-1]) if len(c) else None,cap,shares,n(i.get('trailingEps')),n(i.get('trailingPE')))
+    return {'ticker':symbol,'research_version':VERSION,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(adj),'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':'Yahoo quote; fetched time','quote_time':n(i.get('regularMarketTime')),'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
 def clean(obj):
     if isinstance(obj,dict): return {k:clean(v) for k,v in obj.items()}
     if isinstance(obj,(list,tuple)): return [clean(x) for x in obj]
@@ -115,6 +118,7 @@ def main():
             try:
                 c=h['Close'][s].dropna(); p=n(c.iloc[-1])
                 if not p or p<=0: raise ValueError('no quote')
+                item['quote_quality']=quality_check(p,item.get('fund_price'),None,None,None,None)
                 item.update(price=p,quote_stamp=stamp,quote_time=c.index[-1].timestamp(),quote_source='Yahoo 30m bar; may be delayed',error=None)
                 success+=1
             except Exception:
@@ -148,7 +152,7 @@ def main():
             item['valuation_inputs']=model_inputs(item,ps)
             item['summary']=composite(item['valuation_inputs'])
     hist=prior.get('history',{})
-    notes=[]; alert_state=dict(prior.get('alert_state',{})); alert_events=[]
+    notes=[]; alert_state=dict(prior.get('alert_state',{})) if prior.get('research_version')==VERSION else {}; alert_events=[]
     for s in watch:
         item=stocks[s]; p=n(item.get('price')); f=n(item.get('fcf_per_share'))
         if not p or item.get('error'): continue
@@ -162,7 +166,7 @@ def main():
             before=old.get(s,{}).get('filing')
             if before and item.get('filing') and before!=item['filing']: notes.append(f'{s}: 財報期間變更')
         su=item.get('summary') or {}
-        if fair and len(su.get('models',[]))>=2 and su.get('spread',1)<=.75 and not item.get('fund_error') and item.get('profile')=='standard' and item.get('health',{}).get('coverage',0)>=5 and not any(f['level']=='high' for f in item.get('health',{}).get('flags',[])) and item.get('filing') and (now.date()-datetime.fromisoformat(item['filing']).date()).days<=210 and item.get('quote_time') and now.timestamp()-item['quote_time']<=5*86400 and item.get('fund_stamp') and (now-datetime.fromisoformat(item['fund_stamp'])).total_seconds()<=14*86400:
+        if fair and su.get('families',0)>=2 and not item.get('quality',{}).get('blocked') and not item.get('quote_quality',{}).get('blocked') and su.get('spread',1)<=.75 and not item.get('fund_error') and item.get('profile')=='standard' and item.get('health',{}).get('coverage',0)>=5 and not any(f['level']=='high' for f in item.get('health',{}).get('flags',[])) and item.get('filing') and (now.date()-datetime.fromisoformat(item['filing']).date()).days<=210 and item.get('quote_time') and now.timestamp()-item['quote_time']<=5*86400 and item.get('fund_stamp') and (now-datetime.fromisoformat(item['fund_stamp'])).total_seconds()<=14*86400:
             zone='buy' if p<=su['buy'] else 'sell' if p>=su['sell'] else 'neutral'
             if zone!='neutral':
                 notes.append(f"{s}: {p:.2f}，{'買進參考區' if zone=='buy' else '高估警戒區'}（研究參考）")
