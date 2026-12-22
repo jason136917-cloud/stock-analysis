@@ -2,8 +2,8 @@
 // Long-horizon scenario comparison, not a calibrated return forecast.
 function positiveNumber(v){return num(v)&&v>0}
 function freshStock(x,now=Date.now()){
- if(!x||!positiveNumber(x.price)||!x.currency||x.error||x.fund_error||x.research_version!=='4.5')return false;
- let q=num(x.quote_time)?x.quote_time*1000:Date.parse(x.quote_stamp),f=Date.parse(x.fund_stamp);
+ if(!x||!positiveNumber(x.price)||!x.currency||x.error||x.fund_error||qualityBlocked(x)||x.research_version!=='4.6')return false;
+ let q=num(x.quote_time)?x.quote_time*1000:NaN,f=Date.parse(x.fund_stamp);
  return num(q)&&num(f)&&now-q<=5*864e5&&now-f<=14*864e5&&!(x.profile==='standard'&&(!num(Date.parse(x.filing))||now-Date.parse(x.filing)>210*864e5));
 }
 function clip(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
@@ -12,10 +12,10 @@ function longScenario(x,years){
  if(!freshStock(x)||!['standard','financial'].includes(x.profile)||!x.valuation_eligible||!positiveNumber(e.fy0)||!positiveNumber(e.fy1)||!(e.fy0_analysts>=2&&e.fy1_analysts>=2)||!positiveNumber(e.fy1_pe))return null;
  // FY+1 multiple establishes the provider's currency/methodology gate.
  const ref=[positiveNumber(i.historical_pe)?i.historical_pe:null,positiveNumber(i.peer_pe)?i.peer_pe*1.03:null].filter(positiveNumber);
- if(!ref.length)return null;
+ let fallback=false;if(!ref.length){const p=scenarioPE(x);if(p?.basis!=='FY+1')return null;ref.push(p.multiples[1]*1.03);fallback=true}
  const raw=(e.fy1/e.fy0-1)*100,hist=x.annual_data?.cagr?.eps,histGrowth=hist?.years>=2.9&&num(hist.value)?hist.value:null,growth=clip(num(histGrowth)?.6*clip(raw,-15,25)+.4*clip(histGrowth,-15,25):raw,-15,25), pe=Math.min(30,ref.reduce((a,b)=>a+b,0)/ref.length);
  const specs=[['bear',.75,clip(growth-10,-25,20),pe*.75,0],['base',1,growth,pe,3],['bull',1.15,clip(growth+8,-15,35),Math.min(35,pe*1.15),5]];
- let out={raw,histGrowth,growth,pe,refs:ref.length,eps:e.fy1};
+ let out={raw,histGrowth,growth,pe,refs:ref.length,eps:e.fy1,fallback};
  for(const [key,epsMult,g,m,stable] of specs){
    let eps=e.fy1*epsMult;
    for(let y=2;y<=years;y++){let w=Math.max(0,1-(y-2)/4);eps*=1+(g*w+stable*(1-w))/100}
@@ -52,7 +52,8 @@ function compareRotation(source,target,years,goal,part,fee){
  if(y.buffett?.known>=8&&y.buffett.passed<5)reason.push('候選 Buffett 風格財務篩選通過不足 5 項');
  if(br.major)reason.push('候選有重大財務警示');
  if(br.warnings>ar.warnings&&!ar.major)reason.push('候選財務警示較多');
- if(c.models.length<2||c.spread>.75||!num(c.sell)||y.price>=c.sell)reason.push('候選估值未交叉確認或偏高');
+ if(a.fallback||b.fallback)reason.push('使用低信度情境倍數，不能支持積極換股');
+ if((c.families||0)<2||c.spread>.75||!num(c.sell)||y.price>=c.sell)reason.push('候選估值未交叉確認或偏高');
  if(!impact||!num(impact.weight)||!num(impact.sector))reason.push('未有完整同幣別持倉資料');
  else {if(impact.weight>30)reason.push('候選換股後占同幣別部位逾 30%');if(impact.sector>60&&x.sector!==y.sector)reason.push('換股增加集中於單一產業（逾 60%）')}
  const notWorse=ar.ready&&br.ready&&br.vol<=ar.vol+5&&br.drawdown>=ar.drawdown-5;
@@ -75,7 +76,7 @@ function rotationView(){
  const candidates=list().filter(t=>t!==s&&data.stocks[t]?.currency&&data.stocks[t].currency===x?.currency);
  const comparisons=rawFee!==''&&num(fee)&&fee>=0&&fee<=.2?candidates.map(t=>compareRotation(s,t,years,goal,part,fee)).filter(Boolean).sort((a,b)=>Number(b.eligible)-Number(a.eligible)||b.score-a.score):[];
  const pct=v=>num(v)?fmt(v)+'%':'—';
- $('rotation-source').innerHTML=a?'<div class="price-grid">'+tile(years+'年悲觀年化',pct(a.bear.cagr))+tile(years+'年中性年化',pct(a.base.cagr))+tile(years+'年樂觀年化',pct(a.bull.cagr))+tile('樂觀期末倍數',fmt(a.bull.multiple)+'×')+'</div><p class="hint">目前 '+esc(s)+'：近期 EPS 預估成長 '+pct(a.raw)+'，中性起始成長假設 '+pct(a.growth)+'，期末 P/E '+fmt(a.pe)+' 倍。1 年波動 '+pct(r.vol)+'；最大回撤 '+pct(r.drawdown)+'，'+esc(r.status)+'。</p>':'<p class="hint">原持股缺有效預估 EPS、估值倍數或新鮮行情，無法建立長期報酬情境。</p>';
+ $('rotation-source').innerHTML=a?'<div class="price-grid">'+tile(years+'年悲觀年化',pct(a.bear.cagr))+tile(years+'年中性年化',pct(a.base.cagr))+tile(years+'年樂觀年化',pct(a.bull.cagr))+tile('樂觀期末倍數',fmt(a.bull.multiple)+'×')+'</div><p class="hint">目前 '+esc(s)+'：近期 EPS 預估成長 '+pct(a.raw)+'，中性起始成長假設 '+pct(a.growth)+'，期末 P/E '+fmt(a.pe)+' 倍。1 年波動 '+pct(r.vol)+'；最大回撤 '+pct(r.drawdown)+'，'+esc(r.status)+'。'+(a.fallback?' 採假設倍數，僅供情境比較。':'')+'</p>':'<p class="hint">原持股缺有效預估 EPS、估值倍數或新鮮行情，無法建立長期報酬情境。</p>';
  let old=$('rotation-target').value;
  $('rotation-target').innerHTML='<option value="">自動選擇優先比較對象</option>'+candidates.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
  if(rotationPreviousSource===s&&candidates.includes(old))$('rotation-target').value=old;else $('rotation-target').value='';

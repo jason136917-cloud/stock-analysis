@@ -36,11 +36,11 @@ function portfolioScenario(years){
  const totals={},missing=[];
  for(let s of Object.keys(holdings).filter(isHeld)){
    const x=data.stocks[s],h=holdings[s];if(!freshStock(x)){missing.push(s);continue}
-   const a=totals[x.currency]??={value:0,covered:0,bear:0,base:0,bull:0};
+   const a=totals[x.currency]??={value:0,covered:0,scenarioValue:0,bear:0,base:0,bull:0};
    const v=h.qty*x.price;a.value+=v;let sc=longScenario(x,years);
-   if(sc){a.covered+=v;for(let k of ['bear','base','bull'])a[k]+=v*sc[k].multiple}
+   if(sc){a.covered+=v;if(sc.fallback)a.scenarioValue+=v;for(let k of ['bear','base','bull'])a[k]+=v*sc[k].multiple}
  }
- $('portfolio-scenarios').innerHTML=Object.entries(totals).map(([currency,a])=>'<p><strong>'+esc(currency)+'｜'+years+' 年</strong> · 可估部位 '+fmt(a.covered/a.value*100)+'%'+(a.covered>0?'｜中性年化 '+fmt(((a.base/a.covered)**(1/years)-1)*100)+'%｜悲觀 '+fmt(((a.bear/a.covered)**(1/years)-1)*100)+'%｜樂觀 '+fmt(((a.bull/a.covered)**(1/years)-1)*100)+'%':'｜無可估模型')+'</p>').join('')+(missing.length?'<p class="hint">行情缺漏未計入：'+esc(missing.join(', '))+'</p>':'')+'<p class="hint">只有資料足夠的部位，並非全資產預期報酬；不含股息、現金及匯率。</p>';
+ $('portfolio-scenarios').innerHTML=Object.entries(totals).map(([currency,a])=>'<p><strong>'+esc(currency)+'｜'+years+' 年</strong> · 可估部位 '+fmt(a.covered/a.value*100)+'%'+(a.scenarioValue>0?'（其中假設倍數占全部已有報價市值 '+fmt(a.scenarioValue/a.value*100)+'%）':'')+(a.covered>0?'｜中性年化 '+fmt(((a.base/a.covered)**(1/years)-1)*100)+'%｜悲觀 '+fmt(((a.bear/a.covered)**(1/years)-1)*100)+'%｜樂觀 '+fmt(((a.bull/a.covered)**(1/years)-1)*100)+'%':'｜無可估模型')+'</p>').join('')+(missing.length?'<p class="hint">行情缺漏未計入：'+esc(missing.join(', '))+'</p>':'')+'<p class="hint">只有資料足夠的部位，並非全資產預期報酬；不含股息、現金及匯率。</p>';
 }
 
 function dcfSensitivity(f,g,r,t,valid){
