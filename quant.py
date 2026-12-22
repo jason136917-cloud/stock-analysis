@@ -46,7 +46,11 @@ def eps_trend(trend,days):
 
 def forward_peg(price, estimates, quote_currency=None, financial_currency=None):
     result={'fy0':None,'fy1':None,'fy0_analysts':None,'fy1_analysts':None,'fy_growth':None,'fy1_pe':None,'forward_peg':None,'reason':'缺年度 EPS 預測','methodology':None}
-    if not isinstance(estimates,pd.DataFrame) or 'avg' not in estimates or not {'0y','+1y'}<=set(estimates.index):return result
+    if not isinstance(estimates,pd.DataFrame):return result
+    estimates=estimates.copy()
+    estimates.index=[str(x).strip().lower() for x in estimates.index]
+    estimates=estimates.rename(index={'1y':'+1y'})
+    if 'avg' not in estimates or not {'0y','+1y'}<=set(estimates.index) or not estimates.index.is_unique:return result
     a,b=estimates.loc['0y'],estimates.loc['+1y']
     e0,e1=finite(a.get('avg')),finite(b.get('avg'))
     c0,c1=finite(a.get('numberOfAnalysts')),finite(b.get('numberOfAnalysts'))
@@ -80,6 +84,7 @@ def forward_peg(price, estimates, quote_currency=None, financial_currency=None):
 
 def historical_peg(price, annual_eps, quote_currency, financial_currency):
     if not quote_currency or quote_currency!=financial_currency or len(annual_eps)<2:return None,None,None
+    if not 320<=(pd.Timestamp(annual_eps.index[0])-pd.Timestamp(annual_eps.index[1])).days<=410:return None,None,None
     e0,e1=finite(annual_eps.iloc[0]),finite(annual_eps.iloc[1])
     if e0 is None or e1 is None or e0<=0 or e1<=0 or price<=0:return None,None,None
     g=(e0/e1-1)*100; pe=price/e0
@@ -143,4 +148,4 @@ def historical_pe(close,eps):
     c=close.copy(); c.index=pd.DatetimeIndex(c.index).tz_localize(None)
     c=c.sort_index().resample('ME').last().dropna(); t=t.dropna()
     if t.empty: return pd.Series(dtype=float)
-    aligned=t.reindex(c.index,method='ffill'); return (c/aligned.where(aligned>0)).dropna()
+    aligned=t.reindex(c.index,method='ffill',tolerance=pd.Timedelta(days=150)); return (c/aligned.where(aligned>0)).dropna()
