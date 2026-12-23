@@ -77,7 +77,7 @@ function forwardSamples(history,prices,days,predicate){
 }
 function backtestView(s,x){
  const history=data.history?.[s]||[],prices=x?.adjusted_history||[];
- const tests=[['估值買點（正式且合格）',h=>h.valuation_model==='4.7'&&h.qualified===true&&positiveNumber(h.price)&&positiveNumber(h.buy)&&h.price<=h.buy],['五因子 ≥ 80',h=>h.valuation_model==='4.7'&&num(h.quant)&&h.quant>=80&&h.coverage>=70],['V4.7 已發布日期基準',h=>h.valuation_model==='4.7']];
+ const tests=[['估值買點（正式且合格）',h=>compatibleVersion(h.valuation_model)&&h.qualified===true&&positiveNumber(h.price)&&positiveNumber(h.buy)&&h.price<=h.buy],['五因子 ≥ 80',h=>compatibleVersion(h.valuation_model)&&num(h.quant)&&h.quant>=80&&h.coverage>=70],['V4.7 起已發布日期基準',h=>compatibleVersion(h.valuation_model)]];
  let cells=[];for(const [label,pred] of tests)for(const days of [30,90,365]){let a=forwardSamples(history,prices,days,pred);cells.push('<tr><td>'+esc(label)+'</td><td>'+days+' 天</td><td>'+a.length+'</td><td>'+(a.length>=3?fmt(meanKnown(a))+'%':'—')+'</td><td>'+(a.length>=3?fmt(100*a.filter(v=>v>0).length/a.length)+'%':'—')+'</td></tr>')}
- $('backtest').innerHTML='<p>V4.7 已記錄 '+history.filter(v=>v.valuation_model==='4.7').length+' 日。</p><div class="wrap"><table><thead><tr><th>條件</th><th>持有期</th><th>樣本</th><th>平均報酬</th><th>正報酬率</th></tr></thead><tbody>'+cells.join('')+'</tbody></table></div><p class="hint">由已發布快照向後觀察，次交易日收盤進入，採供應商調整後收盤、不重疊樣本；至少 3 筆才顯示，不補造過往訊號。各組樣本日期可能不同，並非策略對照或完整績效回測；未計交易成本。</p>';
+ $('backtest').innerHTML='<p>V4.7 起已記錄 '+history.filter(v=>compatibleVersion(v.valuation_model)).length+' 日。</p><div class="wrap"><table><thead><tr><th>條件</th><th>持有期</th><th>樣本</th><th>平均報酬</th><th>正報酬率</th></tr></thead><tbody>'+cells.join('')+'</tbody></table></div><p class="hint">由已發布快照向後觀察，次交易日收盤進入，採供應商調整後收盤、不重疊樣本；至少 3 筆才顯示，不補造過往訊號。各組樣本日期可能不同，並非策略對照或完整績效回測；未計交易成本。</p>';
 }

@@ -21,7 +21,7 @@ function transitionDCF(t,g,r,terminal){
 function valuationDisplay(x,c,a){
  if(num(c.fair))return {...c,scenarioOnly:false};
  const p=scenarioPE(x);
- if(!p||x?.research_version!=='4.7'||!validSettings(a))return {...c,scenarioOnly:false};
+ if(!p||!compatibleVersion(x?.research_version)||!validSettings(a))return {...c,scenarioOnly:false};
  return {...c,fair:p.values[1],buy:p.values[1]*(1-a.mos/100),sell:p.values[1]*(1+a.premium/100),scenarioOnly:true};
 }
 function qualityBlocked(x){return !!(x?.quality?.blocked||x?.quote_quality?.blocked)}
