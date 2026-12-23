@@ -12,10 +12,20 @@ from research import VERSION, health, model_inputs, composite, ttm as checked_tt
 from fundamentals import annual_history, screen, normalized_fcf
 from valuation_coverage import quality_check
 from decision_data import adjusted_history, earnings_surprise, revenue_scenario_inputs
+from etf_data import fund_snapshot, KNOWN_ETFS
+from official_data import official_snapshot, bank_rating
 
 ROOT=Path(__file__).resolve().parent
 PATH=ROOT/'site'/'data.json'
-watch=json.loads((ROOT/'watchlist.json').read_text())
+public_watch=json.loads((ROOT/'watchlist.json').read_text())
+catalog=json.loads((ROOT/'quick_catalog.json').read_text())
+selection=json.loads((ROOT/'selection.json').read_text())
+primary=list(dict.fromkeys([s for s in public_watch if s not in selection['peer_only']]+selection['primary']))
+# User watchlist takes priority over preset peers and is kept separate from the quick-add catalog.
+watch={**catalog,**{s:peers or catalog.get(s,[]) for s,peers in public_watch.items()}}
+# Always cross-compare SOFI and NU in the published view. Keep the stored watchlist unchanged.
+for symbol,other in [('NU','SOFI'),('SOFI','NU')]:
+    watch[symbol]=list(dict.fromkeys([other]+[p for p in watch.get(symbol,[]) if p!=symbol]+catalog[symbol]))[:3]
 now=datetime.now(timezone.utc)
 stamp=now.isoformat()
 def n(v):
@@ -47,16 +57,32 @@ def market_risk(adj):
             'observations':len(a),'as_of':a.index[-1].isoformat()}
 def fetch(symbol,previous=None):
     t=yf.Ticker(symbol)
-    i=t.info
-    px=n(i.get('regularMarketPrice') or i.get('currentPrice'))
-    if not px or px<=0: raise ValueError('no quote')
-    q=safe(lambda:t.quarterly_cashflow,pd.DataFrame())
-    f=safe(lambda:t.quarterly_income_stmt,pd.DataFrame())
-    bs=safe(lambda:t.quarterly_balance_sheet,pd.DataFrame())
+    i=safe(lambda:t.info,{}) or {}
     h=safe(lambda:t.history(period='5y',auto_adjust=False),pd.DataFrame())
     c=h['Close'].dropna() if 'Close' in h else pd.Series(dtype=float)
     adj=h['Adj Close'].dropna() if 'Adj Close' in h else c
     adjusted=adjusted_history(h['Adj Close']) if 'Adj Close' in h else []
+    px=n(i.get('regularMarketPrice') or i.get('currentPrice'))
+    qt=n(i.get('regularMarketTime'))
+    curr=i.get('currency')
+    metadata={}
+    if not curr or not px or not qt or not i.get('quoteType'):
+        metadata=safe(lambda:t.history_metadata,{}) or {}
+        curr=curr or metadata.get('currency')
+    typ=i.get('quoteType') or metadata.get('instrumentType') or ('ETF' if symbol in KNOWN_ETFS else None)
+    source='Yahoo quote; fetched time'
+    if not px or px<=0 or not qt:
+        # Use a genuine dated close if full quote endpoint is unavailable.
+        if c.empty:raise ValueError('no quote or historical close')
+        px=n(c.iloc[-1]);d=pd.Timestamp(c.index[-1])
+        qt=d.timestamp();source='Yahoo daily close fallback; bar date'
+    if not px or px<=0:raise ValueError('no quote')
+    if typ=='ETF' or typ=='MUTUALFUND' or symbol in KNOWN_ETFS:
+        fund=fund_snapshot(t,{**i,'symbol':symbol},h['Adj Close'] if 'Adj Close' in h else pd.Series(dtype=float),stamp,previous)
+        return {'ticker':symbol,'name':i.get('shortName') or i.get('longName') or symbol,'research_version':VERSION,'profile':'etf','currency':curr,'price':px,'quote_time':qt,'quote_stamp':stamp,'fund_stamp':stamp,'fund_price':px,'quote_source':source,'sector':'ETF','industry':'ETF','valuation_eligible':False,'fund_error':False,'error':None,'model':MODEL,'metrics':{},'etf':fund,'adjusted_history':adjusted,'market_risk':market_risk(h['Adj Close']) if 'Adj Close' in h else {},'quality':quality_check(px,n(c.iloc[-1]) if len(c) else None,None,None,None,None),'peg_detail':{'reason':'ETF 不適用公司 PEG'}}
+    q=safe(lambda:t.quarterly_cashflow,pd.DataFrame())
+    f=safe(lambda:t.quarterly_income_stmt,pd.DataFrame())
+    bs=safe(lambda:t.quarterly_balance_sheet,pd.DataFrame())
     surprise=earnings_surprise(safe(lambda:t.get_earnings_history(),pd.DataFrame()),now)
     rev=safe(lambda:t.get_eps_revisions(),pd.DataFrame())
     trend=safe(lambda:t.get_eps_trend(),pd.DataFrame())
@@ -73,11 +99,12 @@ def fetch(symbol,previous=None):
         fcf=n(a.iloc[0]) if len(a) else None
         basis='年度'
     shares=n(i.get('sharesOutstanding')); cap=n(i.get('marketCap'))
-    curr=i.get('currency'); fc=i.get('financialCurrency'); sector=i.get('sector')
-    typ=i.get('quoteType'); profile='financial' if typ=='EQUITY' and sector=='Financial Services' else 'standard' if typ=='EQUITY' and sector and sector!='Real Estate' else 'unsupported'
+    fc=i.get('financialCurrency'); sector=i.get('sector')
+    profile='financial' if typ=='EQUITY' and sector=='Financial Services' else 'standard' if typ=='EQUITY' and sector and sector!='Real Estate' else 'unsupported'
     peg=forward_peg(px,estimates,curr,fc)
     industry=i.get('industry') or ''
-    bank=profile=='financial' and ('bank' in industry.lower() or symbol=='NU')
+    if symbol in ('SOFI','NU') and typ=='EQUITY':profile='financial'
+    bank=profile=='financial' and ('bank' in industry.lower() or symbol in ('SOFI','NU'))
     valuation_eligible=profile in ('standard','financial') and bool(curr) and curr==fc
     risk=health(i,f,q,bs,profile)
     dcf_data=normalized_fcf(f,q,annual_data,shares) if profile=='standard' and valuation_eligible else {}
@@ -102,7 +129,7 @@ def fetch(symbol,previous=None):
     hp=historical_pe(c,row(f,'Diluted EPS')) if len(c) and curr and curr==fc else pd.Series(dtype=float)
     annual_hp=annual_reference_pe(c,annual_data) if len(c) and curr and curr==fc else pd.Series(dtype=float)
     quality=quality_check(px,n(c.iloc[-1]) if len(c) else None,cap,shares,n(i.get('trailingEps')),n(i.get('trailingPE')))
-    return {'ticker':symbol,'research_version':VERSION,'adjusted_history':adjusted,'earnings_surprise':surprise,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(h['Adj Close']) if 'Adj Close' in h else {},'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':'Yahoo quote; fetched time','quote_time':n(i.get('regularMarketTime')),'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
+    return {'ticker':symbol,'research_version':VERSION,'adjusted_history':adjusted,'earnings_surprise':surprise,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(h['Adj Close']) if 'Adj Close' in h else {},'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':source,'quote_time':qt,'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
 def clean(obj):
     if isinstance(obj,dict): return {k:clean(v) for k,v in obj.items()}
     if isinstance(obj,(list,tuple)): return [clean(x) for x in obj]
@@ -113,7 +140,7 @@ def main():
     old=prior.get('stocks',{})
     stocks={}; failures=[]; success=0
     symbols=list(dict.fromkeys(list(watch)+[s for peers in watch.values() for s in peers]))
-    quotes_only='--quotes' in sys.argv and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old and 'market_risk' in old[s] for s in symbols)
+    quotes_only='--quotes' in sys.argv and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols)
     if quotes_only:
         h=safe(lambda:yf.download(symbols,period='5d',interval='30m',auto_adjust=False,progress=False,threads=False),pd.DataFrame())
         for s in symbols:
@@ -133,6 +160,18 @@ def main():
             except Exception as e:
                 failures.append(s); print(s,str(e)[:180])
                 stocks[s]={**old.get(s,{'ticker':s,'name':s,'metrics':{},'historical_pe':[]}), 'fund_error':True,'error':'本次完整更新失敗，若有舊資料則保留'}
+    if not quotes_only:
+        for symbol in ('SOFI','NU','BNDX'):
+            if symbol not in stocks:continue
+            item=stocks[symbol]
+            try:
+                snap=official_snapshot(symbol,old.get(symbol,{}).get('official'),stamp)
+                item['official']=snap
+                if symbol in ('SOFI','NU'):
+                    item['bank_rating']=bank_rating(symbol,snap,item.get('metrics',{}) if not item.get('fund_error') and not item.get('error') else {})
+                    f=snap.get('fields',{})
+                    item.setdefault('health',{})['status']='銀行專屬信用資料見官方財報區'
+            except Exception as exc:print('official update failed',symbol,type(exc).__name__)
     if not success: raise RuntimeError('All data requests failed; old site unchanged')
     # Intraday prices do not alter fundamental snapshot ratings. Full runs exclude
     # failed/old snapshots so fresh and stale financials are not ranked together.
@@ -170,14 +209,14 @@ def main():
             before=old.get(s,{}).get('filing')
             if before and item.get('filing') and before!=item['filing']: notes.append(f'{s}: 財報期間變更')
         su=item.get('summary') or {}
-        if fair and su.get('families',0)>=2 and not item.get('quality',{}).get('blocked') and not item.get('quote_quality',{}).get('blocked') and su.get('spread',1)<=.75 and not item.get('fund_error') and item.get('profile')=='standard' and item.get('health',{}).get('coverage',0)>=5 and not any(f['level']=='high' for f in item.get('health',{}).get('flags',[])) and item.get('filing') and (now.date()-datetime.fromisoformat(item['filing']).date()).days<=210 and item.get('quote_time') and now.timestamp()-item['quote_time']<=5*86400 and item.get('fund_stamp') and (now-datetime.fromisoformat(item['fund_stamp'])).total_seconds()<=14*86400:
+        if s in public_watch and s not in selection['peer_only'] and fair and su.get('families',0)>=2 and not item.get('quality',{}).get('blocked') and not item.get('quote_quality',{}).get('blocked') and su.get('spread',1)<=.75 and not item.get('fund_error') and item.get('profile')=='standard' and item.get('health',{}).get('coverage',0)>=5 and not any(f['level']=='high' for f in item.get('health',{}).get('flags',[])) and item.get('filing') and (now.date()-datetime.fromisoformat(item['filing']).date()).days<=210 and item.get('quote_time') and now.timestamp()-item['quote_time']<=5*86400 and item.get('fund_stamp') and (now-datetime.fromisoformat(item['fund_stamp'])).total_seconds()<=14*86400:
             zone='buy' if p<=su['buy'] else 'sell' if p>=su['sell'] else 'neutral'
             if zone!='neutral':
                 notes.append(f"{s}: {p:.2f}，{'買進參考區' if zone=='buy' else '高估警戒區'}（研究參考）")
                 if alert_state.get(s)!=zone:
                     alert_events.append({'ticker':s,'zone':zone,'price':p,'currency':item.get('currency'),'threshold':su['buy'] if zone=='buy' else su['sell']})
             alert_state[s]=zone
-    payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':list(watch),'stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
+    payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':primary,'catalog':list(catalog),'selection':selection,'stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
     PATH.write_text(json.dumps(clean(payload),ensure_ascii=False,allow_nan=False,separators=(',',':')))
     print('Updated',success,'of',len(symbols),'alerts:',notes)
 if __name__=='__main__': main()

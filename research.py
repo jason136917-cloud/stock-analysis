@@ -3,7 +3,7 @@ import math
 import numpy as np
 import pandas as pd
 from valuation import dcf
-VERSION='4.7'
+VERSION='5.0'
 DEFAULT={'growth':.08,'discount':.11,'terminal':.025,'mos':.20,'premium':.30,'roe':None}
 def number(x):
     try:
