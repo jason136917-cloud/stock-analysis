@@ -14,6 +14,12 @@ def change(watch, action, raw, raw_peers):
         return watch
     if action not in ('add','remove'):
         raise ValueError('Invalid action')
+    batch=[v.strip() for v in re.split(r'[,，\s;；]+',raw) if v.strip()]
+    if action=='add' and len(batch)>1:
+        if raw_peers.strip():raise ValueError('Leave peers empty when adding multiple symbols')
+        if len(batch)>30:raise ValueError('At most 30 tickers per batch')
+        for value in batch:watch=change(watch,'add',value,'')
+        return watch
     s=ticker(raw)
     if action=='remove':
         if s not in watch: raise ValueError('Ticker is not in public list')

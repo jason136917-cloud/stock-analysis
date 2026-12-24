@@ -15,6 +15,9 @@ from decision_data import adjusted_history, earnings_surprise, revenue_scenario_
 from etf_data import fund_snapshot, KNOWN_ETFS
 from official_data import official_snapshot, bank_rating
 
+if VERSION != '5.0':
+    raise RuntimeError(f'Incompatible research.py: found {VERSION}; upload research.py from the V5.1 repair package (data schema 5.0).')
+
 ROOT=Path(__file__).resolve().parent
 PATH=ROOT/'site'/'data.json'
 # V5.1 compatibility hotfix: optional preset files are not required for startup.
@@ -246,7 +249,8 @@ def main():
     old=prior.get('stocks',{})
     stocks={}; failures=[]; success=0
     symbols=list(dict.fromkeys(list(watch)+[s for peers in watch.values() for s in peers]))
-    quotes_only='--quotes' in sys.argv and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols)
+    quotes_only='--quotes' in sys.argv and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols) and all(old[s].get('research_version')==VERSION for s in primary if old[s].get('price') and not old[s].get('fund_error'))
+    print(f'Portfolio Lab backend schema {VERSION}; mode: '+('quotes only' if quotes_only else 'FULL fundamental analysis'))
     if quotes_only:
         h=safe(lambda:yf.download(symbols,period='5d',interval='30m',auto_adjust=False,progress=False,threads=False),pd.DataFrame())
         for s in symbols:
@@ -322,6 +326,8 @@ def main():
                 if alert_state.get(s)!=zone:
                     alert_events.append({'ticker':s,'zone':zone,'price':p,'currency':item.get('currency'),'threshold':su['buy'] if zone=='buy' else su['sell']})
             alert_state[s]=zone
+    ready=sum(stocks[s].get('research_version')==VERSION and not stocks[s].get('fund_error') and not stocks[s].get('error') for s in primary)
+    print(f'Primary data snapshots at schema {VERSION}: {ready}/{len(primary)}')
     payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':primary,'catalog':list(catalog),'selection':selection,'stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
     PATH.write_text(json.dumps(clean(payload),ensure_ascii=False,allow_nan=False,separators=(',',':')))
     print('Updated',success,'of',len(symbols),'alerts:',notes)
