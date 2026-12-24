@@ -6,11 +6,12 @@ function quoteReady(x,now=Date.now()){
  return !!x&&positiveNumber(x.price)&&!!x.currency&&!x.error&&!x.quote_quality?.blocked&&!x.quality?.blocked&&num(q)&&now-q>=-3600e3&&now-q<=5*864e5;
 }
 function freshStock(x,now=Date.now()){
- if(!quoteReady(x,now)||x.fund_error||x.research_version!=='4.7')return false;
+ if(!quoteReady(x,now)||x.fund_error||!compatibleVersion(x.research_version))return false;
  const f=Date.parse(x.fund_stamp),d=Date.parse(x.filing);
  return num(f)&&now-f>=-3600e3&&now-f<=14*864e5&&!(x.profile==='standard'&&(!num(d)||now-d>210*864e5));
 }
 function longScenario(x,years){
+ if(isETF(x))return etfScenario(x,years);
  const e=x?.peg_detail||{},i=x?.valuation_inputs||{};
  if(!freshStock(x)||!['standard','financial'].includes(x.profile)||!x.valuation_eligible)return null;
  const epsOK=positiveNumber(e.fy0)&&positiveNumber(e.fy1)&&e.fy0_analysts>=2&&e.fy1_analysts>=2&&positiveNumber(e.fy1_pe);
@@ -42,7 +43,7 @@ function riskSnapshot(x){
  const h=x?.health||{},r=x?.market_risk||{},flags=h.flags||[],missing=[];
  const valid=r.observations>=200&&num(r.volatility_1y)&&num(r.max_drawdown_1y)&&num(Date.parse(r.as_of))&&Date.now()-Date.parse(r.as_of)<=14*864e5;
  const healthReady=x?.profile==='standard'&&h.coverage>=5&&freshStock(x);
- if(!healthReady)missing.push(x?.profile==='financial'?'銀行資本適足率／信用品質未評估':'財務指標 '+(h.coverage||0)+'/'+(h.expected||8)+'；至少需 5 項');
+ if(!healthReady)missing.push(isETF(x)?'ETF 不適用公司財務健康（請看持倉及產業曝險）':x?.profile==='financial'?(x.bank_rating?.coverage>=70?'已提供銀行信用分析；換股安全門檻仍需可比口徑':'銀行信用資料覆蓋有限'):'財務指標 '+(h.coverage||0)+'/'+(h.expected||8)+'；至少需 5 項');
  if(!valid)missing.push('一年歷史風險：'+(r.observations||0)+' 個交易日或日期過舊');
  const fields=Object.entries(h.metrics||{}).filter(([,v])=>!num(v)).map(([k])=>k);
  if(fields.length)missing.push('缺少財務欄位：'+fields.join('、'));
@@ -79,7 +80,7 @@ function compareRotation(source,target,years,goal,part,fee){
  check('財務安全性',financialBad?'rich':!healthKnown?'uncertain':'good',financialBad?'候選有不利財務指標':!healthKnown?'財務覆蓋率有限':'候選未見較差財務警示');
  const over=num(c.sell)&&y.price>=c.sell,verified=(c.families||0)>=2&&num(c.spread)&&c.spread<=.75&&!a.fallback&&!b.fallback;
  check('估值信度',over?'rich':verified?'good':'uncertain',over?'候選高於高估門檻':verified?'兩類模型且分歧有限':'模型有限或情境假設較多');
- const concentration=num(impact.weight)&&impact.weight>30||num(impact.sector)&&impact.sector>60&&x.sector!==y.sector;
+ const concentration=num(impact.weight)&&impact.weight>30||num(impact.sector)&&impact.sector>60&&x.sector!==y.sector&&!isETF(y);
  check('持倉集中度',concentration?'rich':num(impact.weight)&&num(impact.sector)?'good':'uncertain',concentration?'換入後集中度較高':num(impact.weight)&&num(impact.sector)?'未超過研究門檻':'持倉比例尚未完整');
  if(!ar.ready)issues.push(...ar.missing.map(v=>source+'：'+v));if(!br.ready)issues.push(...br.missing.map(v=>target+'：'+v));
  if(!verified)issues.push(target+' 估值：'+(c.families||0)+' 類；分歧 '+(num(c.spread)?fmt(c.spread*100)+'%':'未確認')+(a.fallback||b.fallback?'；使用替代情境':''));
@@ -104,7 +105,7 @@ function rotationView(){
  const candidates=list().filter(t=>t!==s&&data.stocks[t]?.currency&&data.stocks[t].currency===x?.currency);
  const comparisons=rawFee!==''&&num(fee)&&fee>=0&&fee<=.2?candidates.map(t=>compareRotation(s,t,years,goal,part,fee)).filter(Boolean).sort((a,b)=>Number(a.bad)-Number(b.bad)||b.score-a.score):[];
  const pct=v=>num(v)?fmt(v)+'%':'—';
- $('rotation-source').innerHTML=a?'<div class="price-grid">'+tile(years+'年悲觀',pct(a.bear.cagr))+tile(years+'年中性',pct(a.base.cagr))+tile(years+'年樂觀',pct(a.bull.cagr))+tile('樂觀期末倍數',fmt(a.bull.multiple)+'×')+'</div><p class="hint">'+esc(a.kind)+'｜'+(a.fallback?'替代情境｜':'')+'起始成長 '+pct(a.growth)+'｜期末倍數 '+fmt(a.pe)+'×</p>':'<p class="hint">缺有效 EPS／適用營收模型或近期行情。</p>';
+ $('rotation-source').innerHTML=a?'<div class="price-grid">'+tile(years+'年悲觀',pct(a.bear.cagr))+tile(years+'年中性',pct(a.base.cagr))+tile(years+'年樂觀',pct(a.bull.cagr))+tile('樂觀期末倍數',fmt(a.bull.multiple)+'×')+'</div><p class="hint">'+esc(a.kind)+'｜'+(a.fallback?'替代情境｜':'')+'起始成長 '+pct(a.growth)+'｜期末倍數 '+fmt(a.pe)+'×</p>':'<p class="hint">個股需有效 EPS／營收模型；ETF 請在專屬分析輸入三種報酬假設。</p>';
  let old=$('rotation-target').value;
  $('rotation-target').innerHTML='<option value="">自動優先比較</option>'+candidates.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
  if(rotationPreviousSource===s&&candidates.includes(old))$('rotation-target').value=old;rotationPreviousSource=s;
