@@ -17,15 +17,121 @@ from official_data import official_snapshot, bank_rating
 
 ROOT=Path(__file__).resolve().parent
 PATH=ROOT/'site'/'data.json'
-public_watch=json.loads((ROOT/'watchlist.json').read_text())
-catalog=json.loads((ROOT/'quick_catalog.json').read_text())
-selection=json.loads((ROOT/'selection.json').read_text())
+# V5.1 compatibility hotfix: optional preset files are not required for startup.
+# Existing configuration and the user's watchlist are never overwritten.
+DEFAULT_CATALOG = {'AMD': ['NVDA', 'AVGO', 'INTC'],
+ 'NVDA': ['AMD', 'AVGO', 'MRVL'],
+ 'AVGO': ['NVDA', 'AMD', 'MRVL'],
+ 'INTC': ['AMD', 'NVDA', 'AVGO'],
+ 'MRVL': ['AVGO', 'AMD', 'NVDA'],
+ 'AMAT': ['LRCX', 'KLAC', 'ASML'],
+ 'LRCX': ['AMAT', 'KLAC', 'ASML'],
+ 'KLAC': ['AMAT', 'LRCX', 'ASML'],
+ 'ASML': ['AMAT', 'LRCX', 'KLAC'],
+ 'CRCL': ['COIN', 'HOOD'],
+ 'COIN': ['CRCL', 'HOOD'],
+ 'HOOD': ['COIN', 'CRCL'],
+ 'RKLB': ['ASTS', 'LUNR'],
+ 'ASTS': ['RKLB', 'LUNR'],
+ 'LUNR': ['RKLB', 'ASTS'],
+ 'MSFT': ['GOOGL', 'META', 'AMZN'],
+ 'GOOGL': ['META', 'MSFT', 'AMZN'],
+ 'META': ['GOOGL', 'MSFT', 'AMZN'],
+ 'AMZN': ['MSFT', 'GOOGL', 'META'],
+ 'MU': ['WDC', 'STX'],
+ 'WDC': ['STX', 'MU'],
+ 'STX': ['WDC', 'MU'],
+ 'DRAM': ['SMH', 'SOXX'],
+ 'SMH': ['SOXX', 'DRAM'],
+ 'SOXX': ['SMH', 'DRAM'],
+ 'QQQ': ['QQQM', 'VOO'],
+ 'QQQM': ['QQQ', 'VOO'],
+ 'VOO': ['SPY', 'VTI'],
+ 'SPY': ['VOO', 'VTI'],
+ 'VTI': ['VOO', 'SPY'],
+ 'SCHD': ['VOO', 'VTI'],
+ 'BOXX': ['SGOV', 'BIL'],
+ 'SGOV': ['BIL', 'BOXX'],
+ 'BIL': ['SGOV', 'BOXX'],
+ 'ARM': ['AMD', 'NVDA', 'AVGO'],
+ 'BNDX': ['BND', 'IAGG'],
+ 'BND': ['BNDX', 'IAGG'],
+ 'IAGG': ['BNDX', 'BND'],
+ 'GLDM': ['IAU', 'GLD'],
+ 'IAU': ['GLDM', 'GLD'],
+ 'GLD': ['GLDM', 'IAU'],
+ 'NU': ['SOFI', 'LC'],
+ 'SOFI': ['NU', 'LC'],
+ 'LC': ['SOFI', 'NU']}
+DEFAULT_SELECTION = {'primary': ['NVDA',
+             'AMD',
+             'AVGO',
+             'MRVL',
+             'ARM',
+             'AMAT',
+             'LRCX',
+             'MU',
+             'CRCL',
+             'RKLB',
+             'ASTS',
+             'LUNR',
+             'MSFT',
+             'GOOGL',
+             'META',
+             'AMZN',
+             'QQQM',
+             'VOO',
+             'DRAM',
+             'SMH',
+             'BOXX',
+             'BNDX',
+             'GLDM',
+             'NU',
+             'SOFI'],
+ 'peer_only': ['INTC',
+               'WDC',
+               'STX',
+               'COIN',
+               'HOOD',
+               'ASML',
+               'KLAC',
+               'QQQ',
+               'SPY',
+               'VTI',
+               'SCHD',
+               'SOXX',
+               'SGOV',
+               'BIL',
+               'BND',
+               'IAGG',
+               'IAU',
+               'GLD',
+               'LC']}
+
+def optional_config(name, default):
+    path=ROOT/name
+    try:
+        return json.loads(path.read_text(encoding='utf-8-sig'))
+    except FileNotFoundError:
+        print(f'{name} missing; using bundled presets for this run.')
+        return default
+
+public_watch=json.loads((ROOT/'watchlist.json').read_text(encoding='utf-8-sig'))
+catalog=optional_config('quick_catalog.json', DEFAULT_CATALOG)
+selection=optional_config('selection.json', DEFAULT_SELECTION)
+if not isinstance(catalog,dict) or any(not isinstance(k,str) or not isinstance(v,list) or not all(isinstance(p,str) for p in v) for k,v in catalog.items()):
+    raise ValueError('quick_catalog.json must contain ticker-to-peer lists.')
+if not isinstance(selection,dict) or any(not isinstance(selection.get(k),list) or not all(isinstance(v,str) for v in selection[k]) for k in ('primary','peer_only')):
+    raise ValueError('selection.json must have primary and peer_only ticker lists.')
+
 primary=list(dict.fromkeys([s for s in public_watch if s not in selection['peer_only']]+selection['primary']))
 # User watchlist takes priority over preset peers and is kept separate from the quick-add catalog.
 watch={**catalog,**{s:peers or catalog.get(s,[]) for s,peers in public_watch.items()}}
+for symbol in primary:
+    watch.setdefault(symbol, DEFAULT_CATALOG.get(symbol, []))
 # Always cross-compare SOFI and NU in the published view. Keep the stored watchlist unchanged.
 for symbol,other in [('NU','SOFI'),('SOFI','NU')]:
-    watch[symbol]=list(dict.fromkeys([other]+[p for p in watch.get(symbol,[]) if p!=symbol]+catalog[symbol]))[:3]
+    watch[symbol]=list(dict.fromkeys([other]+[p for p in watch.get(symbol,[]) if p!=symbol]+catalog.get(symbol,DEFAULT_CATALOG.get(symbol,[]))))[:3]
 now=datetime.now(timezone.utc)
 stamp=now.isoformat()
 def n(v):
