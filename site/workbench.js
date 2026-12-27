@@ -14,7 +14,7 @@ function labPriceState(x,c,a){
  const [label,why,kind]=conclusion(x,c,a),d=valuationDisplay(x,c,a);
  let position=null;
  if((scenarioReady(x)||d.research&&quoteReady(x)||x?.adr_reference&&quoteReady(x))&&num(d.fair)&&d.fair>0)position=(x.price/d.fair-1)*100;
- return {label,why,kind,d,position,qualified:kind!=='uncertain'&&!d.scenarioOnly&&freshStock(x)};
+ return {label,why,kind,d,position,badge:valuationBadge(x,d,label,kind),qualified:kind!=='uncertain'&&!d.scenarioOnly&&freshStock(x)};
 }
 function labRow(s){
  const x=data.stocks?.[s]||{},a=settings[s]||defaultFor(s),c=composite(x,a),q=data.groups?.[s]?.ratings?.[s]||{},sc=longScenario(x,5);
@@ -40,8 +40,8 @@ function labWorkbench(){
  $('lab-failures').textContent=[primary.length?'清單更新失敗：'+primary.join('、'):'',peers.length?'其他預載／同業更新失敗：'+peers.join('、'):''].filter(Boolean).join('｜');
  const p=v=>num(v)?fmt(v)+'%':'—',signed=v=>num(v)?(v>0?'+':'')+fmt(v)+'%':'—';
  root.innerHTML=shown.length?shown.map(r=>{
-  const sc=r.sc,ready=freshStock(r.x),quote=quoteReady(r.x),risk=riskSnapshot(r.x),mark=r.d.scenarioOnly?'情境中值':'模型合理價';
-  return '<article class="lab-stock"><div class="lab-stock-head"><button class="lab-symbol" data-lab-symbol="'+esc(r.s)+'">'+esc(r.s)+'</button><span class="signal '+r.kind+'">'+esc(r.label)+'</span></div><div class="lab-name">'+esc(r.x.name||r.s)+' · '+esc(groupOf(r))+(isHeld(r.s)?' · 持有':'')+'</div><div class="lab-metrics">'+tile('股價'+(quote?'':'（未核對）'),positiveNumber(r.x.price)?fmt(r.x.price)+' '+(r.x.currency||''):'—')+tile(mark,fmt(r.d.fair))+tile(r.d.scenarioOnly?'相對情境中值':'相對合理價'+(r.qualified?'':'（未確認）'),signed(r.position))+tile('5 年中性年化'+(sc?.fallback?'（替代情境）':''),p(sc?.base?.cagr))+tile(r.d.scenarioOnly?'情境價格吸引力':'現價吸引力',raScoreText(r.x,r.c,r.d,r.qualified))+tile('經營表現（成長／獲利）',num(r.quality)?fmt(r.quality)+' / 100':'—')+tile('自訂五因子',ready&&num(r.q.Quant)?fmt(r.q.Quant)+' / 100':'—')+tile('一年最大回撤',risk.marketReady?p(risk.drawdown):'—')+'</div>'+(r.d.name?'<p class="hint">'+esc(r.d.name)+(r.d.period?' · '+esc(r.d.period):'')+'</p>':'')+(r.qualified?'<p class="lab-thresholds">買進參考 ≤ '+fmt(r.d.buy)+'　減碼參考 ≥ '+fmt(r.d.sell)+'</p>':'')+'</article>';
+  const sc=r.sc,ready=freshStock(r.x),quote=quoteReady(r.x),risk=riskSnapshot(r.x),mark=r.d.scenarioOnly?'情境中值':r.badge?.reference?'模型合理價（參考）':'模型合理價';
+  return '<article class="lab-stock"><div class="lab-stock-head"><button class="lab-symbol" data-lab-symbol="'+esc(r.s)+'">'+esc(r.s)+'</button><span class="signal '+(r.badge?.kind||r.kind)+'">'+esc(r.badge?.label||r.label)+'</span></div><div class="lab-name">'+esc(r.x.name||r.s)+' · '+esc(groupOf(r))+(isHeld(r.s)?' · 持有':'')+'</div><div class="lab-metrics">'+tile('股價'+(quote?'':'（未核對）'),positiveNumber(r.x.price)?fmt(r.x.price)+' '+(r.x.currency||''):'—')+tile(mark,fmt(r.d.fair))+tile(r.d.scenarioOnly?'相對情境中值':'相對合理價'+(r.qualified?'':'（未確認）'),signed(r.position))+tile('5 年中性年化'+(sc?.fallback?'（替代情境）':''),p(sc?.base?.cagr))+tile(r.d.scenarioOnly?'情境價格吸引力':'現價吸引力',raScoreText(r.x,r.c,r.d,r.qualified))+tile('經營表現（成長／獲利）',num(r.quality)?fmt(r.quality)+' / 100':'—')+tile('自訂五因子',ready&&num(r.q.Quant)?fmt(r.q.Quant)+' / 100':'—')+tile('一年最大回撤',risk.marketReady?p(risk.drawdown):'—')+'</div>'+(r.d.name?'<p class="hint">'+esc(r.d.name)+(r.d.period?' · '+esc(r.d.period):'')+'</p>':'')+(r.qualified?'<p class="lab-thresholds">買進參考 ≤ '+fmt(r.d.buy)+'　減碼參考 ≥ '+fmt(r.d.sell)+'</p>':'')+'</article>';
  }).join(''):'<p class="hint">沒有符合條件的標的。</p>';
  root.querySelectorAll('[data-lab-symbol]').forEach(e=>e.onclick=()=>select(e.dataset.labSymbol));
  $('lab-result-count').textContent=shown.length+' / '+rows.length+' 檔';

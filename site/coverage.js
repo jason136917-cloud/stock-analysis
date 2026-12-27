@@ -75,3 +75,21 @@ function referenceGap(x,d){
  const z=(x.price/d.fair-1)*100;
  return (z>=0?'+':'')+fmt(z)+'%'+(d.scenarioOnly?'（情境）':'');
 }
+
+// Presentation only. Never feeds the trading/notification qualification checks.
+function valuationBadge(x,d,originalLabel,originalKind){
+ const fallback={label:originalLabel,kind:originalKind};
+ if(isETF(x)||!quoteReady(x)||!positiveNumber(d?.fair)||x.quality?.blocked||x.health?.flags?.some(f=>f.level==='high'))return fallback;
+ const usable=d.scenarioOnly?(scenarioReady(x)||d.research||!!x.adr_reference):freshStock(x);
+ if(!usable)return fallback;
+ const gap=(x.price/d.fair-1)*100;
+ const label=gap>10+1e-9?'高估':gap< -10-1e-9?'低估':'合理區';
+ return {label,kind:label==='高估'?'rich':label==='低估'?'good':'neutral',reference:originalKind==='uncertain'||d.scenarioOnly,reason:originalLabel,gap};
+}
+function updateNoticeGroups(payload){
+ const alerts=Array.isArray(payload?.alerts)?payload.alerts.filter(v=>typeof v==='string'):[];
+ const reports=alerts.filter(v=>/:\s*財報期間變更\s*$/.test(v));
+ const failures=[...new Set(Array.isArray(payload?.failures)?payload.failures.filter(v=>typeof v==='string'):[])];
+ const primary=new Set(Array.isArray(payload?.watch)?payload.watch:[]);
+ return {reports,prices:alerts.filter(v=>!reports.includes(v)),primary:failures.filter(v=>primary.has(v)),other:failures.filter(v=>!primary.has(v))};
+}
