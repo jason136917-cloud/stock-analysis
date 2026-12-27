@@ -13,20 +13,35 @@ function valuationConfidence(x,c){
  if(c.spread>.75)return '有限｜模型分歧較大';
  return '較完整｜兩類以上模型';
 }
-function attraction(s,x,c,mode=activeMode()){
- if(!freshStock(x))return {score:null,coverage:0,parts:[]};
- const q=data.groups?.[s]?.ratings?.[s]||{},h=x.health||{},r=riskSnapshot(x),sc=longScenario(x,5),weights=PROFILES[mode]||PROFILES.growth;
- const val=num(c.fair)&&positiveNumber(x.price)?band((c.fair/x.price-1)*100,-35,50):null;
- const safety=r.healthReady?clip(100-20*(h.flags||[]).filter(f=>f.level==='high').length-10*(h.flags||[]).filter(f=>f.level!=='high').length,0,100):null;
- const vals=[q.Growth,val,q.Profitability,sc&&!sc.fallback?band(sc.base.cagr,-10,25):null,safety,meanKnown([q.Momentum,q['EPS Revisions']])];
- let coverage=0,weighted=0;
- const parts=vals.map((v,i)=>{if(num(v)){coverage+=weights[i];weighted+=clip(v,0,100)*weights[i]}return {name:SCORE_LABELS[i],value:num(v)?clip(v,0,100):null,weight:weights[i]}});
- return {score:coverage>=70&&num(vals[1])&&num(vals[0])?weighted/coverage:null,coverage,parts};
+// Price-only index. Not a risk score, probability, or return forecast.
+function priceAssessment(x,c,qualified=false){
+ if(!freshStock(x)||!positiveNumber(c?.fair)||!positiveNumber(x?.price)||SCENARIO_ONLY.has(x.ticker)||isETF(x))return {score:null,discount:null,upside:null,qualified:false};
+ const discount=(c.fair-x.price)/c.fair*100,upside=(c.fair/x.price-1)*100;
+ // At fair value = 50; 25% below fair = 75, 25% above fair = 25.
+ // The score is monotone in price and does not silently change with investment mode.
+ return {score:clip(50+discount,0,100),discount,upside,qualified};
 }
-function decisionView(s,x,c){
- const score=attraction(s,x,c),sc=longScenario(x,5),r=riskSnapshot(x),confidence=valuationConfidence(x,c);
+function priceScoreText(p){return num(p?.score)?fmt(p.score)+' / 100'+(p.qualified?'':'（參考）'):'—'}
+function operatingQuality(s,x){
+ if(!freshStock(x)||isETF(x))return null;
+ const q=data.groups?.[s]?.ratings?.[s]||{};
+ return num(q.Growth)&&num(q.Profitability)?(clip(q.Growth,0,100)+clip(q.Profitability,0,100))/2:null;
+}
+function priceReturnContrast(p,sc){
+ if(!num(p?.discount)||!num(sc?.base?.cagr))return '';
+ if(p.discount<0&&sc.base.cagr>0)return '現價高於估值中值，但五年中性情境仍為正報酬：長期模型另假設未來成長及退出倍數，不代表現在便宜。';
+ if(p.discount>0&&sc.base.cagr<0)return '現價低於估值中值，但五年中性情境為負：長期成長／退出倍數較弱。折價不代表長期報酬佳。';
+ return '';
+}
+function decisionView(s,x,c,a){
+ const [label,why,kind]=conclusion(x,c,a),d=valuationDisplay(x,c,a),price=d.scenarioOnly?raScore(x,d):priceAssessment(x,c,kind!=='uncertain'),quality=operatingQuality(s,x),sc=longScenario(x,5),r=riskSnapshot(x),confidence=d.scenarioOnly?(d.confidence||'低｜情境參考'):valuationConfidence(x,c);
  const target=$('decision-summary');if(!target)return;
- target.innerHTML='<div class="price-grid">'+tile('5 年中性年化',sc?fmt(sc.base.cagr)+'%':'—')+tile('長期投資吸引力',num(score.score)?fmt(score.score)+' / 100':'—')+tile('評分覆蓋率',score.coverage+'%')+tile('估值資料信度',confidence)+'</div>'+(sc?.fallback?'<p class="hint">報酬採替代情境。</p>':'')+'<details><summary>評分組成與缺口</summary><div class="checks">'+score.parts.map(v=>'<div><b>'+esc(v.name)+'（'+v.weight+'%）</b><span>'+fmt(v.value)+'</span></div>').join('')+'</div><p class="hint">可用權重重新正規化；至少 70% 且有成長、正式估值才顯示總分。未回測權重；不等於官方評級或預測勝率。</p>'+(r.missing.length?'<ul>'+r.missing.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'')+'</details>';
+ const contrast=priceReturnContrast(price,sc);
+ target.innerHTML='<div class="price-grid">'+tile(d.scenarioOnly?'情境價格吸引力':'現價吸引力',raScoreText(x,c,d,kind!=='uncertain'))+tile('經營表現（成長／獲利）',num(quality)?fmt(quality)+' / 100':'—')+tile('5 年中性年化'+(sc?.fallback?'（情境）':''),sc?fmt(sc.base.cagr)+'%':'—')+tile('估值資料信度',confidence)+'</div>'+
+ (num(price.discount)?'<p class="hint">現價相對'+(d.scenarioOnly?'情境中值 ':'合理價 ')+(price.discount>=0?'折價 ':'溢價 ')+fmt(Math.abs(price.discount))+'%｜回到中值的價格變動 '+fmt(price.upside)+'%'+(!price.qualified?'｜模型尚未通過交叉確認，僅提供參考':'')+'</p>':'<p class="hint">目前無可用價格中值；ETF 壓力情境不參與價格分數排序。</p>')+
+ (contrast?'<p class="hint"><b>價格與長期報酬的差異：</b>'+esc(contrast)+'</p>':'')+
+ (sc?'<p class="hint">五年期末中性價格情境 '+fmt(sc.base.target)+' '+esc(x.currency||'')+'；不含配息、稅費或匯率，和今日合理價為不同時間點。</p>':'')+
+ '<details><summary>分數定義與資料缺口</summary><p class="hint">現價吸引力＝50＋(合理價−現價)÷合理價×100，限制在 0–100。合理價對應50分；折價25%對應75分；溢價25%對應25分。分數不等於勝率；不取代買進／減碼門檻。經營表現為成長及獲利因子等權平均，不含價格、動能或財務風險；缺任一項不評分。五因子原評級保留。</p>'+(r.missing.length?'<ul>'+r.missing.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'')+'</details>';
  const m=x?.metrics||{},rows=x?.annual_data?.rows||[],growth=(key,i)=>{const a=rows[i]?.[key],b=rows[i+1]?.[key];return num(a)&&positiveNumber(b)?(a/b-1)*100:null};
  $('earnings-trend').innerHTML='<div class="grid">'+tile('最新年度營收成長',asPct(growth('revenue',0)))+tile('前一年度營收成長',asPct(growth('revenue',1)))+tile('最新年度 EPS 成長',asPct(growth('eps',0)))+tile('前一年度 EPS 成長',asPct(growth('eps',1)))+tile('最新年度 FCF 成長',asPct(growth('fcf',0)))+tile('前一年度 FCF 成長',asPct(growth('fcf',1)))+tile('EPS 預估 30 日修正',asPct(m['EPS預估變動30D%']))+tile('EPS 預估 90 日修正',asPct(m['EPS預估變動90D%']))+'</div>'+(x?.earnings_surprise?.length?'<div class="wrap"><table><thead><tr><th>財報期</th><th>EPS 實際</th><th>EPS 預期</th><th>差異</th></tr></thead><tbody>'+x.earnings_surprise.map(v=>'<tr><td>'+esc(v.date)+'</td><td>'+fmt(v.actual)+'</td><td>'+fmt(v.estimate)+'</td><td>'+fmt(v.surprise_pct)+'%</td></tr>').join('')+'</tbody></table></div>':'<p class="hint">未取得 EPS 超預期歷史。</p>')+'<p class="hint">年度成長僅在前期值為正時比較；營收超預期需可信的歷史營收預測，現階段不代填。</p>';
  backtestView(s,x);

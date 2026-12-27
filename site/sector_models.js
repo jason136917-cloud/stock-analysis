@@ -24,7 +24,7 @@ function ssResult(name,values,detail,extra={}){
 }
 function ssStockReady(x){
  // Standard and financial profiles both require actual dated filings and matching statement currency.
- let filing=Date.parse(x?.filing||x?.annual_data?.rows?.[0]?.date);return freshStock(x)&&x.valuation_eligible===true&&num(filing)&&Date.now()-filing>=-864e5&&Date.now()-filing<=460*864e5&&positiveNumber(x.shares);
+ let filing=Date.parse(x?.filing||x?.annual_data?.rows?.[0]?.date);return scenarioReady(x)&&x.valuation_eligible===true&&num(filing)&&Date.now()-filing>=-864e5&&Date.now()-filing<=460*864e5&&positiveNumber(x.shares);
 }
 function ssRevenue(x){
  if(positiveNumber(x.revenue_ttm))return {v:x.revenue_ttm,basis:'TTM 營收'};
@@ -99,7 +99,7 @@ function bankScenario(x,a,o){
 function sectorScenario(x,a){
  if(!x||!validSettings(a))return null;
  if(x.ticker==='MSTR')return treasuryScenario(x,sectorSettings[x.ticker]||{});
- if(x.adr_reference&&(!x.valuation_eligible||x.ticker==='SKHY')){const z=adrScenario(x,sectorSettings[x.ticker]||{});if(z)return z;}
+ if(x.adr_reference&&(!x.valuation_eligible||['SKHY','ASML','TSM','NVO'].includes(x.ticker))){const z=adrScenario(x,sectorSettings[x.ticker]||{});if(z)return z;}
  if(!ssStockReady(x))return null;
  const o=sectorSettings[x.ticker]||{};
  if(['MU','SKHY','XOM','TSN'].includes(x.ticker))return cycleModel(x,{...o,pe:o.pe??({XOM:12,TSN:14}[x.ticker]||15)});

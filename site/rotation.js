@@ -3,14 +3,19 @@ function positiveNumber(v){return num(v)&&v>0}
 function clip(v,lo,hi){return Math.max(lo,Math.min(hi,v))}
 function quoteReady(x,now=Date.now()){
  const q=num(x?.quote_time)?x.quote_time*1000:NaN;
- return !!x&&positiveNumber(x.price)&&!!x.currency&&!x.error&&!x.quote_quality?.blocked&&!x.quality?.blocked&&num(q)&&now-q>=-3600e3&&now-q<=5*864e5;
+ return !!x&&positiveNumber(x.price)&&!!x.currency&&!x.error&&!x.quote_quality?.blocked&&!(x.quality?.quote_blocked??x.quality?.blocked)&&num(q)&&now-q>=-3600e3&&now-q<=5*864e5;
 }
 function freshStock(x,now=Date.now()){
- if(!quoteReady(x,now)||x.fund_error||!compatibleVersion(x.research_version))return false;
+ if(!quoteReady(x,now)||x.quality?.blocked||x.fund_error||!compatibleVersion(x.research_version))return false;
  const f=Date.parse(x.fund_stamp),d=Date.parse(x.filing);
  return num(f)&&now-f>=-3600e3&&now-f<=14*864e5&&!(x.profile==='standard'&&(!num(d)||now-d>210*864e5));
 }
-function longScenario(x,years){
+function scenarioReady(x,now=Date.now()){
+ if(!quoteReady(x,now)||x.quality?.blocked||x.fund_error||!compatibleVersion(x.research_version))return false;
+ const f=Date.parse(x.fund_stamp),d=Date.parse(x.filing);
+ return num(f)&&now-f>=-3600e3&&now-f<=14*864e5&&num(d)&&now-d>=-864e5&&now-d<=460*864e5;
+}
+function legacyLongScenario(x,years){
  if(isETF(x))return etfScenario(x,years);
  if(SCENARIO_ONLY.has(x?.ticker)){
   if(years!==5)return null;
@@ -43,6 +48,15 @@ function longScenario(x,years){
    out[key]={target,multiple,cagr:(multiple**(1/years)-1)*100};
  }
  return out;
+}
+function longScenario(x,years){
+ if(!x||isETF(x))return x?legacyLongScenario(x,years):null;
+ const a=settings[x.ticker]||defaultFor(x.ticker),d=valuationDisplay(x,composite(x,a),a);
+ if(years===5&&d.scenarioOnly&&Array.isArray(d.exitPrices)&&d.exitPrices.length===3&&positiveNumber(x.price)&&d.exitPrices.every(v=>num(v)&&v>=0)){
+  const out={kind:d.name+'（期末）',fallback:true,research:!!d.research,growth:d.growth??null,pe:d.anchor?.v??null};
+  ['bear','base','bull'].forEach((k,i)=>{const target=d.exitPrices[i],multiple=target/x.price;out[k]={target,multiple,cagr:(multiple**.2-1)*100}});return out;
+ }
+ return legacyLongScenario(x,years)||raLong(x,years,a);
 }
 function riskSnapshot(x){
  const h=x?.health||{},r=x?.market_risk||{},flags=h.flags||[],missing=[];

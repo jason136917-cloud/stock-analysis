@@ -37,3 +37,5 @@ summary{font-size:17px;font-weight:700;cursor:pointer;padding:3px 0}details[open
 .lab-thresholds{font-size:12px;margin:8px 0 0;color:#405766;font-variant-numeric:tabular-nums}
 
 #sector-panel{border:1px solid #cbdedb;border-radius:12px;padding:14px;margin:12px 0;background:#f6faf9}#sector-panel h3{margin:0 0 8px;font-size:16px}#sector-panel .grid .tile{background:white}#sector-panel details{margin-top:10px}#sector-panel .inputs label{min-width:0}
+
+#research-assist:not([hidden]){margin-top:1.1rem;padding-top:1rem;border-top:1px solid #dce6e7}#research-assist .inputs{margin-top:.6rem}#research-assist input[type=url]{width:100%;min-width:0}#research-assist details{margin-top:.7rem}

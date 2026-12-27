@@ -43,15 +43,16 @@ function peerDashboard(s,x){
 
 function adrScenario(x,o){
  const r=x?.adr_reference,loc=data.stocks?.[r?.local],t=Date.now();
- if(!r||!quoteReady(x)||!freshStock(loc)||!loc.valuation_eligible||!positiveNumber(r.factor)||!num(r.fx_time)||t-r.fx_time*1000< -3600e3||t-r.fx_time*1000>5*864e5)return null;
+ if(!r||!quoteReady(x)||!scenarioReady(loc)||!loc.valuation_eligible||!positiveNumber(r.factor)||!num(r.fx_time)||t-r.fx_time*1000< -3600e3||t-r.fx_time*1000>5*864e5)return null;
  // Use original-share model and verified conversion only once; ADR quote may trade at a premium.
  if(x.ticker==='SKHY'){
-  const v=cycleModel(loc,{pe:o.pe??15});if(!v)return null;
-  return ssResult('SKHY 本地股週期情境 → ADR 美元',v.values.map(n=>n*r.factor),v.detail+'；每 ADR 對應 '+r.units_per_adr+' 普通股，匯率 '+fmt(r.local_per_usd)+' '+r.currency+'/USD。',{secondary:'ADR 與本地股可能有折溢價。'});
+  const v=cycleModel(loc,{pe:o.pe??15});if(v)return ssResult('SKHY 本地股週期情境 → ADR 美元',v.values.map(n=>n*r.factor),v.detail+'；每 ADR 對應 '+r.units_per_adr+' 普通股，匯率 '+fmt(r.local_per_usd)+' '+r.currency+'/USD。',{secondary:'ADR 與本地股可能有折溢價。'});
  }
- if(!positiveNumber(loc.eps))return null;
+ const annual=loc.annual_data?.rows?.[0],eps=positiveNumber(loc.eps)?loc.eps:loc.annual_data?.currency===loc.currency&&positiveNumber(annual?.eps)?annual.eps:null;
+ if(!positiveNumber(eps))return null;
+ const epsBasis=positiveNumber(loc.eps)?'TTM EPS':'年度 EPS '+annual.date;
  const hp=(loc.historical_pe||[]).map(z=>z[1]).filter(v=>positiveNumber(v)&&v>=3&&v<=80);
- const m=o.pe??(hp.length>=12?ssMedian(hp):({TSM:18,NVO:20}[x.ticker]||18));
+ const m=o.pe??(hp.length>=12?ssMedian(hp):({TSM:18,NVO:20,ASML:25,SKHY:15}[x.ticker]||18));
  const basis=num(o.pe)?'自訂 P/E':hp.length>=12?'本地股歷史 P/E 中位數':'固定研究假設（非歷史中值）';
- return ssResult('本地股 EPS × P/E → ADR 美元',[.75,1,1.25].map(k=>loc.eps*m*k*r.factor),r.local+' 本地股 TTM EPS '+fmt(loc.eps)+' '+r.currency+'；'+basis+' '+fmt(m)+' 倍；每 ADR 對應 '+r.units_per_adr+' 普通股，匯率 '+fmt(r.local_per_usd)+' '+r.currency+'/USD；不預測折溢價及未來匯率。');
+ return ssResult('本地股 EPS × P/E → ADR 美元',[.75,1,1.25].map(k=>eps*m*k*r.factor),r.local+' 本地股 '+epsBasis+' '+fmt(eps)+' '+r.currency+'；'+basis+' '+fmt(m)+' 倍；每 ADR 對應 '+r.units_per_adr+' 普通股，匯率 '+fmt(r.local_per_usd)+' '+r.currency+'/USD；不預測折溢價及未來匯率。');
 }

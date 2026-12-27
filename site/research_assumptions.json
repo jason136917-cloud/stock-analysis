@@ -1,0 +1,1233 @@
+{
+  "version": 1,
+  "as_of": "2026-01",
+  "reviewed": "2026-12-27",
+  "sources": {
+    "pe": "https://pages.stern.nyu.edu/adamodar/New_Home_Page/datafile/pedata.html",
+    "sales": "https://pages.stern.nyu.edu/adamodar/New_Home_Page/datafile/psdata.html",
+    "method": "https://pages.stern.nyu.edu/adamodar/New_Home_Page/valquestions/growth.htm"
+  },
+  "description": "美國產業彙整數據（2026年1月）；非個別公司目標價。每檔成長、稀釋、折現及正常化利潤率是自訂起始假設，非公司財測。",
+  "sectors": {
+    "chip": {
+      "industry": "Semiconductor",
+      "sample": 66,
+      "forward_pe": 37.29,
+      "ps": 15.46,
+      "ev_sales": 15.7,
+      "net_margin": 30.45
+    },
+    "equipment": {
+      "industry": "Semiconductor Equip",
+      "sample": 31,
+      "forward_pe": 41.58,
+      "ps": 7.49,
+      "ev_sales": 7.61,
+      "net_margin": 21.32
+    },
+    "optical": {
+      "industry": "Telecom. Equipment",
+      "sample": 57,
+      "forward_pe": 39.47,
+      "ps": 6.13,
+      "ev_sales": 6.52,
+      "net_margin": 16.09
+    },
+    "industrial": {
+      "industry": "Electronics (General)",
+      "sample": 114,
+      "forward_pe": 29.61,
+      "ps": 3.02,
+      "ev_sales": 3.21,
+      "net_margin": 6.47
+    },
+    "power": {
+      "industry": "Electrical Equipment",
+      "sample": 112,
+      "forward_pe": 29.61,
+      "ps": 4.09,
+      "ev_sales": 4.42,
+      "net_margin": 0.94
+    },
+    "green": {
+      "industry": "Green & Renewable Energy",
+      "sample": 15,
+      "forward_pe": 42.71,
+      "ps": 3.76,
+      "ev_sales": 7.87,
+      "net_margin": -10.83
+    },
+    "hardware": {
+      "industry": "Computers/Peripherals",
+      "sample": 36,
+      "forward_pe": 36.15,
+      "ps": 6.43,
+      "ev_sales": 6.63,
+      "net_margin": 17.78
+    },
+    "software": {
+      "industry": "Software (System & Application)",
+      "sample": 309,
+      "forward_pe": 34.13,
+      "ps": 11.01,
+      "ev_sales": 11.41,
+      "net_margin": 25.49
+    },
+    "cloud": {
+      "industry": "Computer Services",
+      "sample": 64,
+      "forward_pe": 56.54,
+      "ps": 1.24,
+      "ev_sales": 1.48,
+      "net_margin": 4.45
+    },
+    "internet": {
+      "industry": "Software (Internet)",
+      "sample": 29,
+      "forward_pe": 64.81,
+      "ps": 8.76,
+      "ev_sales": 9.56,
+      "net_margin": -0.93
+    },
+    "aero": {
+      "industry": "Aerospace/Defense",
+      "sample": 79,
+      "forward_pe": 45.87,
+      "ps": 3.17,
+      "ev_sales": 3.57,
+      "net_margin": 4.99
+    },
+    "auto": {
+      "industry": "Auto & Truck",
+      "sample": 33,
+      "forward_pe": 49.04,
+      "ps": 3.34,
+      "ev_sales": 3.88,
+      "net_margin": 1.29
+    },
+    "retail": {
+      "industry": "Retail (General)",
+      "sample": 23,
+      "forward_pe": 23.97,
+      "ps": 2.01,
+      "ev_sales": 2.11,
+      "net_margin": 5.61
+    },
+    "apparel": {
+      "industry": "Apparel",
+      "sample": 35,
+      "forward_pe": 24.89,
+      "ps": 1.27,
+      "ev_sales": 1.59,
+      "net_margin": 3.85
+    },
+    "shoe": {
+      "industry": "Shoe",
+      "sample": 11,
+      "forward_pe": 17.1,
+      "ps": 1.95,
+      "ev_sales": 2.04,
+      "net_margin": 6.27
+    },
+    "drink": {
+      "industry": "Beverage (Soft)",
+      "sample": 27,
+      "forward_pe": 23.7,
+      "ps": 3.57,
+      "ev_sales": 4.16,
+      "net_margin": 13.4
+    },
+    "food": {
+      "industry": "Food Processing",
+      "sample": 78,
+      "forward_pe": 17.23,
+      "ps": 1.05,
+      "ev_sales": 1.47,
+      "net_margin": 2.82
+    },
+    "telecom": {
+      "industry": "Telecom. Services",
+      "sample": 39,
+      "forward_pe": 26.5,
+      "ps": 1.39,
+      "ev_sales": 2.61,
+      "net_margin": 14.2
+    },
+    "pharma": {
+      "industry": "Drugs (Pharmaceutical)",
+      "sample": 228,
+      "forward_pe": 24.19,
+      "ps": 5.63,
+      "ev_sales": 6.24,
+      "net_margin": 18.54
+    },
+    "healthtech": {
+      "industry": "Heathcare Information and Technology",
+      "sample": 115,
+      "forward_pe": 37.38,
+      "ps": 4.7,
+      "ev_sales": 5.31,
+      "net_margin": 7.45
+    },
+    "media": {
+      "industry": "Entertainment",
+      "sample": 92,
+      "forward_pe": 42.73,
+      "ps": 3.87,
+      "ev_sales": 4.33,
+      "net_margin": 4.43
+    },
+    "service": {
+      "industry": "Business & Consumer Services",
+      "sample": 155,
+      "forward_pe": 18.7,
+      "ps": 2.2,
+      "ev_sales": 2.53,
+      "net_margin": 7.03
+    },
+    "bank": {
+      "industry": "Banks (Regional)",
+      "sample": 568,
+      "forward_pe": 11.0,
+      "ps": null,
+      "ev_sales": null,
+      "net_margin": null
+    },
+    "broker": {
+      "industry": "Brokerage & Investment Banking",
+      "sample": 32,
+      "forward_pe": 19.86,
+      "ps": null,
+      "ev_sales": null,
+      "net_margin": null
+    }
+  },
+  "stocks": {
+    "NVDA": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 22,
+      "note": "AI／晶片：以盈利及成長為錨，考量供需週期及技術替代。"
+    },
+    "AMD": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 22,
+      "note": "AI／晶片：以盈利及成長為錨，考量供需週期及技術替代。"
+    },
+    "AVGO": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 22,
+      "note": "AI／晶片：以盈利及成長為錨，考量供需週期及技術替代。"
+    },
+    "MRVL": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 22,
+      "note": "AI／晶片：以盈利及成長為錨，考量供需週期及技術替代。"
+    },
+    "ARM": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 22,
+      "note": "AI／晶片：以盈利及成長為錨，考量供需週期及技術替代。"
+    },
+    "QCOM": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 22,
+      "note": "AI／晶片：以盈利及成長為錨，考量供需週期及技術替代。"
+    },
+    "MU": {
+      "sector": "chip",
+      "mode": "cycle",
+      "growth": 7,
+      "dilution": 1,
+      "discount": 14,
+      "margin": 12,
+      "note": "記憶體循環：優先正常化獲利；不能以景氣高峰外推。"
+    },
+    "SKHY": {
+      "sector": "chip",
+      "mode": "cycle",
+      "growth": 7,
+      "dilution": 1,
+      "discount": 14,
+      "margin": 12,
+      "note": "記憶體循環：優先正常化獲利；不能以景氣高峰外推。"
+    },
+    "000660.KS": {
+      "sector": "chip",
+      "mode": "cycle",
+      "growth": 7,
+      "dilution": 1,
+      "discount": 14,
+      "margin": 12,
+      "note": "記憶體循環：優先正常化獲利；不能以景氣高峰外推。"
+    },
+    "005930.KS": {
+      "sector": "chip",
+      "mode": "cycle",
+      "growth": 7,
+      "dilution": 1,
+      "discount": 14,
+      "margin": 12,
+      "note": "記憶體循環：優先正常化獲利；不能以景氣高峰外推。"
+    },
+    "TSM": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 20,
+      "note": "晶圓代工／製造：跨幣別須核對股權換算；資本支出較高。"
+    },
+    "2330.TW": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 20,
+      "note": "晶圓代工／製造：跨幣別須核對股權換算；資本支出較高。"
+    },
+    "UMC": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 20,
+      "note": "晶圓代工／製造：跨幣別須核對股權換算；資本支出較高。"
+    },
+    "INTC": {
+      "sector": "chip",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 20,
+      "note": "晶圓代工／製造：跨幣別須核對股權換算；資本支出較高。"
+    },
+    "ASML": {
+      "sector": "equipment",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 18,
+      "note": "半導體設備：資本支出循環及客戶集中。"
+    },
+    "ASML.AS": {
+      "sector": "equipment",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 18,
+      "note": "半導體設備：資本支出循環及客戶集中。"
+    },
+    "AMAT": {
+      "sector": "equipment",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 18,
+      "note": "半導體設備：資本支出循環及客戶集中。"
+    },
+    "LRCX": {
+      "sector": "equipment",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 18,
+      "note": "半導體設備：資本支出循環及客戶集中。"
+    },
+    "KLAC": {
+      "sector": "equipment",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 18,
+      "note": "半導體設備：資本支出循環及客戶集中。"
+    },
+    "COHR": {
+      "sector": "optical",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 4,
+      "discount": 15,
+      "margin": 10,
+      "note": "光通訊：用營收與可達成利潤率，而非直接外推虧損 EPS。"
+    },
+    "LITE": {
+      "sector": "optical",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 4,
+      "discount": 15,
+      "margin": 10,
+      "note": "光通訊：用營收與可達成利潤率，而非直接外推虧損 EPS。 FY2026 債務清償有一次性非現金損失；以營收情境作補充，不混用調整後及 GAAP EPS。"
+    },
+    "AAOI": {
+      "sector": "optical",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 4,
+      "discount": 15,
+      "margin": 10,
+      "note": "光通訊：用營收與可達成利潤率，而非直接外推虧損 EPS。"
+    },
+    "GLW": {
+      "sector": "industrial",
+      "mode": "earnings",
+      "growth": 7,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 8,
+      "note": "材料與電子零件：採正常化需求與歷史估值。"
+    },
+    "TEL": {
+      "sector": "industrial",
+      "mode": "earnings",
+      "growth": 7,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 8,
+      "note": "材料與電子零件：採正常化需求與歷史估值。"
+    },
+    "VRT": {
+      "sector": "power",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 10,
+      "note": "電力／資料中心設備：交付能力、訂單與利潤率。"
+    },
+    "ETN": {
+      "sector": "power",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 10,
+      "note": "電力／資料中心設備：交付能力、訂單與利潤率。"
+    },
+    "HUBB": {
+      "sector": "power",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 10,
+      "note": "電力／資料中心設備：交付能力、訂單與利潤率。"
+    },
+    "BE": {
+      "sector": "green",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 7,
+      "discount": 18,
+      "margin": 6,
+      "note": "能源技術：現金消耗、融資和政策敏感；不採產業負利潤作終值。"
+    },
+    "ENPH": {
+      "sector": "green",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 7,
+      "discount": 18,
+      "margin": 6,
+      "note": "能源技術：現金消耗、融資和政策敏感；不採產業負利潤作終值。"
+    },
+    "PLUG": {
+      "sector": "green",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 7,
+      "discount": 18,
+      "margin": 6,
+      "note": "能源技術：現金消耗、融資和政策敏感；不採產業負利潤作終值。"
+    },
+    "AAPL": {
+      "sector": "hardware",
+      "mode": "earnings",
+      "growth": 6,
+      "dilution": 0,
+      "discount": 10,
+      "margin": 20,
+      "note": "成熟硬體及服務混合：產業樣本僅粗略參照。"
+    },
+    "GOOGL": {
+      "sector": "internet",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 20,
+      "note": "廣告及平台：盈利品質和資本開支。"
+    },
+    "META": {
+      "sector": "internet",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 20,
+      "note": "廣告及平台：盈利品質和資本開支。"
+    },
+    "MSFT": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 12,
+      "margin": 20,
+      "note": "軟體／雲服務：經常性收入、利潤及資本支出。"
+    },
+    "ORCL": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 12,
+      "margin": 20,
+      "note": "軟體／雲服務：經常性收入、利潤及資本支出。"
+    },
+    "CRM": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 12,
+      "margin": 20,
+      "note": "軟體／雲服務：經常性收入、利潤及資本支出。"
+    },
+    "SAP": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 12,
+      "margin": 20,
+      "note": "軟體／雲服務：經常性收入、利潤及資本支出。"
+    },
+    "NOW": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 2,
+      "discount": 12,
+      "margin": 20,
+      "note": "軟體／雲服務：經常性收入、利潤及資本支出。"
+    },
+    "PLTR": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "SNOW": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "DDOG": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "PANW": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "CRWD": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "FTNT": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "ZS": {
+      "sector": "software",
+      "mode": "earnings",
+      "growth": 18,
+      "dilution": 5,
+      "discount": 15,
+      "margin": 16,
+      "note": "成長軟體：股票薪酬與估值倍數敏感。"
+    },
+    "CRWV": {
+      "sector": "cloud",
+      "mode": "revenue",
+      "growth": 25,
+      "dilution": 9,
+      "discount": 18,
+      "margin": 8,
+      "note": "AI算力租賃：電力、GPU折舊、負債與再融資；雲端服務產業為粗略參考。"
+    },
+    "NBIS": {
+      "sector": "cloud",
+      "mode": "revenue",
+      "growth": 25,
+      "dilution": 9,
+      "discount": 18,
+      "margin": 8,
+      "note": "AI算力租賃：電力、GPU折舊、負債與再融資；雲端服務產業為粗略參考。"
+    },
+    "ANT": {
+      "sector": "internet",
+      "mode": "revenue",
+      "growth": 30,
+      "dilution": 10,
+      "discount": 20,
+      "margin": 10,
+      "note": "AI模型公司：必須確認發行人、交易股權、財報與股份；不代填非公開財報。"
+    },
+    "RKLB": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 25,
+      "dilution": 8,
+      "discount": 19,
+      "margin": 8,
+      "note": "航太／衛星：成熟軍工只作遠期參考，發射及商業化假設需自訂。"
+    },
+    "ASTS": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 25,
+      "dilution": 8,
+      "discount": 19,
+      "margin": 8,
+      "note": "航太／衛星：成熟軍工只作遠期參考，發射及商業化假設需自訂。"
+    },
+    "LUNR": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 25,
+      "dilution": 8,
+      "discount": 19,
+      "margin": 8,
+      "note": "航太／衛星：成熟軍工只作遠期參考，發射及商業化假設需自訂。"
+    },
+    "SPCX": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 25,
+      "dilution": 8,
+      "discount": 19,
+      "margin": 8,
+      "note": "航太／衛星：成熟軍工只作遠期參考，發射及商業化假設需自訂。"
+    },
+    "BA": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 6,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 5,
+      "note": "航太製造：復甦、交付與現金流；不能直接用負 EPS。"
+    },
+    "GE": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 6,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 5,
+      "note": "航太製造：復甦、交付與現金流；不能直接用負 EPS。"
+    },
+    "RTX": {
+      "sector": "aero",
+      "mode": "revenue",
+      "growth": 6,
+      "dilution": 2,
+      "discount": 13,
+      "margin": 5,
+      "note": "航太製造：復甦、交付與現金流；不能直接用負 EPS。"
+    },
+    "TSLA": {
+      "sector": "auto",
+      "mode": "revenue",
+      "growth": 12,
+      "dilution": 3,
+      "discount": 15,
+      "margin": 8,
+      "note": "汽車及新產品情境，不計入未確認的自駕或機器人額外價值。"
+    },
+    "UBER": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 3,
+      "discount": 15,
+      "margin": 8,
+      "note": "平台服務：規模和利潤率、區域差異。"
+    },
+    "GRAB": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 3,
+      "discount": 15,
+      "margin": 8,
+      "note": "平台服務：規模和利潤率、區域差異。"
+    },
+    "LYFT": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 3,
+      "discount": 15,
+      "margin": 8,
+      "note": "平台服務：規模和利潤率、區域差異。"
+    },
+    "DASH": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 12,
+      "dilution": 3,
+      "discount": 15,
+      "margin": 8,
+      "note": "平台服務：規模和利潤率、區域差異。"
+    },
+    "SOFI": {
+      "sector": "bank",
+      "mode": "bank",
+      "growth": 10,
+      "dilution": 3,
+      "discount": 14,
+      "margin": null,
+      "note": "銀行／金融科技：優先 P/B、ROE，產業 P/E 僅作盈利敏感度。"
+    },
+    "NU": {
+      "sector": "bank",
+      "mode": "bank",
+      "growth": 10,
+      "dilution": 3,
+      "discount": 14,
+      "margin": null,
+      "note": "銀行／金融科技：優先 P/B、ROE，產業 P/E 僅作盈利敏感度。"
+    },
+    "LC": {
+      "sector": "bank",
+      "mode": "bank",
+      "growth": 10,
+      "dilution": 3,
+      "discount": 14,
+      "margin": null,
+      "note": "銀行／金融科技：優先 P/B、ROE，產業 P/E 僅作盈利敏感度。"
+    },
+    "JPM": {
+      "sector": "bank",
+      "mode": "bank",
+      "growth": 10,
+      "dilution": 3,
+      "discount": 14,
+      "margin": null,
+      "note": "銀行／金融科技：優先 P/B、ROE，產業 P/E 僅作盈利敏感度。"
+    },
+    "BAC": {
+      "sector": "bank",
+      "mode": "bank",
+      "growth": 10,
+      "dilution": 3,
+      "discount": 14,
+      "margin": null,
+      "note": "銀行／金融科技：優先 P/B、ROE，產業 P/E 僅作盈利敏感度。"
+    },
+    "C": {
+      "sector": "bank",
+      "mode": "bank",
+      "growth": 10,
+      "dilution": 3,
+      "discount": 14,
+      "margin": null,
+      "note": "銀行／金融科技：優先 P/B、ROE，產業 P/E 僅作盈利敏感度。"
+    },
+    "GS": {
+      "sector": "broker",
+      "mode": "bank",
+      "growth": 8,
+      "dilution": 2,
+      "discount": 13,
+      "margin": null,
+      "note": "金融交易與投行：盈利週期；不使用通用 EV/Sales。"
+    },
+    "MS": {
+      "sector": "broker",
+      "mode": "bank",
+      "growth": 8,
+      "dilution": 2,
+      "discount": 13,
+      "margin": null,
+      "note": "金融交易與投行：盈利週期；不使用通用 EV/Sales。"
+    },
+    "HOOD": {
+      "sector": "broker",
+      "mode": "bank",
+      "growth": 8,
+      "dilution": 2,
+      "discount": 13,
+      "margin": null,
+      "note": "金融交易與投行：盈利週期；不使用通用 EV/Sales。"
+    },
+    "SCHW": {
+      "sector": "broker",
+      "mode": "bank",
+      "growth": 8,
+      "dilution": 2,
+      "discount": 13,
+      "margin": null,
+      "note": "金融交易與投行：盈利週期；不使用通用 EV/Sales。"
+    },
+    "WMT": {
+      "sector": "retail",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 5,
+      "note": "零售與平台：業務混合差異大，AMZN已有分部模型。"
+    },
+    "COST": {
+      "sector": "retail",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 5,
+      "note": "零售與平台：業務混合差異大，AMZN已有分部模型。"
+    },
+    "AMZN": {
+      "sector": "retail",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 5,
+      "note": "零售與平台：業務混合差異大，AMZN已有分部模型。"
+    },
+    "BABA": {
+      "sector": "retail",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 5,
+      "note": "零售與平台：業務混合差異大，AMZN已有分部模型。"
+    },
+    "JD": {
+      "sector": "retail",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 5,
+      "note": "零售與平台：業務混合差異大，AMZN已有分部模型。"
+    },
+    "PDD": {
+      "sector": "retail",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 5,
+      "note": "零售與平台：業務混合差異大，AMZN已有分部模型。"
+    },
+    "NKE": {
+      "sector": "shoe",
+      "mode": "earnings",
+      "growth": 5,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 8,
+      "note": "鞋履：品牌、庫存及復甦。"
+    },
+    "DECK": {
+      "sector": "shoe",
+      "mode": "earnings",
+      "growth": 5,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 8,
+      "note": "鞋履：品牌、庫存及復甦。"
+    },
+    "ADDYY": {
+      "sector": "shoe",
+      "mode": "earnings",
+      "growth": 5,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 8,
+      "note": "鞋履：品牌、庫存及復甦。"
+    },
+    "LULU": {
+      "sector": "apparel",
+      "mode": "earnings",
+      "growth": 7,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 8,
+      "note": "服飾：同店成長與獲利。"
+    },
+    "KO": {
+      "sector": "drink",
+      "mode": "earnings",
+      "growth": 4,
+      "dilution": 0,
+      "discount": 10,
+      "margin": 13,
+      "note": "飲料：穩定品牌盈利及成熟成長。"
+    },
+    "PEP": {
+      "sector": "drink",
+      "mode": "earnings",
+      "growth": 4,
+      "dilution": 0,
+      "discount": 10,
+      "margin": 13,
+      "note": "飲料：穩定品牌盈利及成熟成長。"
+    },
+    "KDP": {
+      "sector": "drink",
+      "mode": "earnings",
+      "growth": 4,
+      "dilution": 0,
+      "discount": 10,
+      "margin": 13,
+      "note": "飲料：穩定品牌盈利及成熟成長。"
+    },
+    "MCD": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 6,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 12,
+      "note": "餐飲：同店成長與加盟結構。"
+    },
+    "SBUX": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 6,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 12,
+      "note": "餐飲：同店成長與加盟結構。"
+    },
+    "YUM": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 6,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 12,
+      "note": "餐飲：同店成長與加盟結構。"
+    },
+    "QSR": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 6,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 12,
+      "note": "餐飲：同店成長與加盟結構。"
+    },
+    "TSN": {
+      "sector": "food",
+      "mode": "cycle",
+      "growth": 3,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 4,
+      "note": "食品加工：價格周期與利潤波動。"
+    },
+    "PPC": {
+      "sector": "food",
+      "mode": "cycle",
+      "growth": 3,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 4,
+      "note": "食品加工：價格周期與利潤波動。"
+    },
+    "HRL": {
+      "sector": "food",
+      "mode": "cycle",
+      "growth": 3,
+      "dilution": 0,
+      "discount": 12,
+      "margin": 4,
+      "note": "食品加工：價格周期與利潤波動。"
+    },
+    "DIS": {
+      "sector": "media",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 10,
+      "note": "娛樂：內容投入及訂閱服務。"
+    },
+    "NFLX": {
+      "sector": "media",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 10,
+      "note": "娛樂：內容投入及訂閱服務。"
+    },
+    "CMCSA": {
+      "sector": "media",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 10,
+      "note": "娛樂：內容投入及訂閱服務。"
+    },
+    "WBD": {
+      "sector": "media",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 12,
+      "margin": 10,
+      "note": "娛樂：內容投入及訂閱服務。"
+    },
+    "LLY": {
+      "sector": "pharma",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 13,
+      "margin": 18,
+      "note": "製藥：專利、定價及研發風險。"
+    },
+    "NVO": {
+      "sector": "pharma",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 13,
+      "margin": 18,
+      "note": "製藥：專利、定價及研發風險。"
+    },
+    "MRK": {
+      "sector": "pharma",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 13,
+      "margin": 18,
+      "note": "製藥：專利、定價及研發風險。"
+    },
+    "ABBV": {
+      "sector": "pharma",
+      "mode": "earnings",
+      "growth": 10,
+      "dilution": 1,
+      "discount": 13,
+      "margin": 18,
+      "note": "製藥：專利、定價及研發風險。"
+    },
+    "HIMS": {
+      "sector": "healthtech",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 4,
+      "discount": 16,
+      "margin": 8,
+      "note": "數位健康：成長、留存及獲利率。"
+    },
+    "TDOC": {
+      "sector": "healthtech",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 4,
+      "discount": 16,
+      "margin": 8,
+      "note": "數位健康：成長、留存及獲利率。"
+    },
+    "LFMD": {
+      "sector": "healthtech",
+      "mode": "revenue",
+      "growth": 15,
+      "dilution": 4,
+      "discount": 16,
+      "margin": 8,
+      "note": "數位健康：成長、留存及獲利率。"
+    },
+    "VZ": {
+      "sector": "telecom",
+      "mode": "earnings",
+      "growth": 3,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 10,
+      "note": "電信：資本支出及股息；價格報酬不含股息。"
+    },
+    "T": {
+      "sector": "telecom",
+      "mode": "earnings",
+      "growth": 3,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 10,
+      "note": "電信：資本支出及股息；價格報酬不含股息。"
+    },
+    "TMUS": {
+      "sector": "telecom",
+      "mode": "earnings",
+      "growth": 3,
+      "dilution": 0,
+      "discount": 11,
+      "margin": 10,
+      "note": "電信：資本支出及股息；價格報酬不含股息。"
+    },
+    "V": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 11,
+      "margin": 15,
+      "note": "支付：交易量与利潤率；服務業係粗略分類。"
+    },
+    "MA": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 11,
+      "margin": 15,
+      "note": "支付：交易量与利潤率；服務業係粗略分類。"
+    },
+    "PYPL": {
+      "sector": "service",
+      "mode": "earnings",
+      "growth": 8,
+      "dilution": 1,
+      "discount": 11,
+      "margin": 15,
+      "note": "支付：交易量与利潤率；服務業係粗略分類。"
+    },
+    "MSTR": {
+      "mode": "special",
+      "note": "保留既有專用模型；不以不適合的一般產業倍數推估。"
+    },
+    "BRK-B": {
+      "mode": "special",
+      "note": "保留既有專用模型；不以不適合的一般產業倍數推估。"
+    },
+    "CRCL": {
+      "mode": "special",
+      "note": "保留既有專用模型；不以不適合的一般產業倍數推估。"
+    },
+    "OSCR": {
+      "mode": "special",
+      "note": "保留既有專用模型；不以不適合的一般產業倍數推估。"
+    },
+    "UNH": {
+      "mode": "special",
+      "note": "保留既有專用模型；不以不適合的一般產業倍數推估。"
+    },
+    "XOM": {
+      "mode": "special",
+      "note": "保留既有專用模型；不以不適合的一般產業倍數推估。"
+    }
+  },
+  "issuer_facts": {
+    "AAPL": {
+      "currency": "USD",
+      "period": "2026-09-26",
+      "eps": 8.98,
+      "source": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/a8-kex991q4202609262026.htm",
+      "label": "FY2026 報導稀釋 EPS"
+    },
+    "ASML.AS": {
+      "currency": "EUR",
+      "period": "2025-12-31",
+      "eps": 24.71,
+      "source": "https://ourbrand.asml.com/m/e333f07a490e187a/original/2026_01_28-Presentation-ASML-Press-Conference-Q4FY2025.pdf-2#page=27",
+      "label": "FY2025 稀釋 EPS（原股）"
+    },
+    "2330.TW": {
+      "currency": "TWD",
+      "period": "2025-12-31",
+      "eps": 66.25,
+      "source": "https://investor.tsmc.com/sites/ir/annual-report/2025/2025%20Annual%20Report_E.pdf#page=8",
+      "label": "FY2025 年報稀釋 EPS（原股）"
+    },
+    "LITE": {
+      "currency": "USD",
+      "period": "2026-06-27",
+      "revenueM": 3010,
+      "source": "https://investor.lumentum.com/financial-news-releases/news-details/2026/Lumentum-Announces-Fourth-Quarter-and-Full-Fiscal-Year-2026-Results/default.aspx",
+      "label": "FY2026 年度營收；虧損含債務清償一次性項目"
+    }
+  },
+  "issuer_links": {
+    "BE": "https://investor.bloomenergy.com/press-releases/press-release-details/2026/Bloom-Energy-Reports-Record-Third-Quarter-2026-Financial-Results-and-Raises-Full-Year-2026-Guidance/default.aspx",
+    "CRWV": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
+    "NBIS": "https://nebius.com/newsroom/nebius-reports-third-quarter-2026-financial-results",
+    "ORCL": "https://www.oracle.com/news/announcement/q2fy27-earnings-release-2026-12-14/",
+    "CRM": "https://investor.salesforce.com/news/news-details/2026/Salesforce-Delivers-Record-Third-Quarter-Fiscal-2027-Results/",
+    "ASML": "https://investor.asml.com/",
+    "TSM": "https://investor.tsmc.com/sites/ir/annual-report/2025/2025%20Annual%20Report_E.pdf"
+  }
+}
