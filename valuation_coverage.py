@@ -21,11 +21,20 @@ def scenario_inputs(item,peers):
         if bounded(pm.get('EV/EBITDA'),3,60):ev_selected.append({'ticker':p.get('ticker'),'multiple':pm['EV/EBITDA']})
     fy1=e.get('fy1') if positive(e.get('fy1')) and positive(e.get('fy1_pe')) and (number(e.get('fy1_analysts')) or 0)>=2 else None
     eps=fy1 if positive(fy1) else item.get('eps') if positive(item.get('eps')) else None
+    basis='FY+1' if positive(fy1) else 'TTM'
+    if not positive(eps):
+        recent=(item.get('annual_data',{}).get('rows') or [{}])[0]
+        if positive(recent.get('eps')) and item.get('annual_data',{}).get('currency')==item.get('currency'):
+            eps=recent['eps'];basis='年度 '+recent['date']
     # No use of a company's own observed P/E to set its 'fair' price.
-    base=float(np.median([z['multiple'] for z in selected])) if len(selected)>=2 and fy1 is not None else 18.
-    base=max(8,min(35,base))
-    method='指定同業 FY+1 P/E 情境' if len(selected)>=2 and fy1 is not None else ('FY+1 EPS × 假設 P/E' if fy1 is not None else 'TTM EPS × 假設 P/E')
-    pe={'label':method,'eps':eps,'basis':'FY+1' if fy1 is not None else 'TTM','multiples':[base*.75,base,base*1.25],'peers':selected if fy1 is not None else []} if positive(eps) else None
+    history=[z[1] for z in item.get('annual_reference_pe',[]) if len(z)==2 and bounded(z[1],3,100)]
+    periods=[r for r in item.get('annual_data',{}).get('rows',[]) if positive(r.get('eps'))]
+    historical_ok=len(history)>=18 and len(periods)>=3
+    selected_ok=len(selected)>=2 and fy1 is not None
+    base=float(np.median([z['multiple'] for z in selected])) if selected_ok else float(np.median(history)) if historical_ok else 18.
+    base=max(5,min(60,base))
+    method='指定同業 FY+1 P/E 情境' if selected_ok else ('年度 EPS 歷史倍數參考情境' if historical_ok else basis+' EPS × 固定假設 P/E')
+    pe={'label':method,'eps':eps,'basis':basis,'multiples':[base*.75,base,base*1.25],'peers':selected if fy1 is not None else []} if positive(eps) else None
     ev=None
     if len(ev_selected)>=2 and positive(item.get('ebitda')) and number(item.get('net_debt')) is not None and positive(item.get('shares')):
         b=float(np.median([z['multiple'] for z in ev_selected]))
@@ -46,12 +55,12 @@ def scenario_inputs(item,peers):
     return {'pe':pe,'ev':ev,'turn':turn}
 
 def quality_check(price,close,cap,shares,eps,pe):
-    warnings=[]; blocked=False
+    warnings=[]; blocked=False; quote_blocked=False
     def mismatch(v,reference,threshold):return positive(v) and positive(reference) and abs(v/reference-1)>threshold
     if mismatch(price,close,.25):
-        warnings.append('報價與最近日收盤價差逾25%，可能波動、拆股或資料口徑不一致');blocked=True
+        warnings.append('報價與最近日收盤價差逾25%，可能波動、拆股或資料口徑不一致');blocked=True;quote_blocked=True
     if positive(cap) and positive(shares) and mismatch(price,cap/shares,.25):
         warnings.append('股價與市值/流通股數差逾25%，需確認股份或報價口徑');blocked=True
     if positive(eps) and positive(pe) and mismatch(price,eps*pe,.25):
         warnings.append('股價與 EPS × TTM P/E 差逾25%，需確認獲利口徑');blocked=True
-    return {'warnings':warnings,'blocked':blocked}
+    return {'warnings':warnings,'blocked':blocked,'quote_blocked':quote_blocked}

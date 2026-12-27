@@ -14,6 +14,7 @@ from valuation_coverage import quality_check
 from decision_data import adjusted_history, earnings_surprise, revenue_scenario_inputs
 from etf_data import fund_snapshot, KNOWN_ETFS
 from official_data import official_snapshot, bank_rating
+from data_repair import normalize, last_period, sec_fill
 
 if VERSION != '5.0':
     raise RuntimeError(f'Incompatible research.py: found {VERSION}; upload research.py from the V5.1 repair package (data schema 5.0).')
@@ -118,6 +119,7 @@ SCREEN_GROUPS={'NVDA': 'AI 加速器', 'AMD': 'AI 加速器', 'AVGO': 'AI 加速
 ADR_MAP={
  'SKHY':('000660.KS','KRW','KRW=X',0.1,'https://www.skhynix.com/ir/UI-FR-IR03/'),
  'TSM':('2330.TW','TWD','TWD=X',5,'https://investor.tsmc.com/chinese/encrypt/files/encrypt_file/reports/2026-10/3a94d1034b9e6b22446b674f7aaf3d088a12a193/FS.pdf'),
+ 'ASML':('ASML.AS','EUR','EUR=X',1,'https://www.asml.com/en/investors/shares'),
  'NVO':('NOVO-B.CO','DKK','DKK=X',1,'https://www.novonordisk.com/investors/stock-information/dividend.html')
 }
 SCREEN_PRIMARY=['NVDA', 'AMD', 'AVGO', 'MRVL', 'QCOM', 'ARM', 'MU', 'SKHY', 'TSM', 'ASML', 'AMAT', 'LRCX', 'COHR', 'LITE', 'GLW', 'VRT', 'BE', 'GOOGL', 'AAPL', 'META', 'AMZN', 'MSFT', 'CRWV', 'NBIS', 'ANT', 'ORCL', 'CRM', 'PLTR', 'SNOW', 'PANW', 'CRWD', 'SPCX', 'RKLB', 'BA', 'TSLA', 'UBER', 'GRAB', 'SOFI', 'NU', 'HOOD', 'GS', 'JPM', 'V', 'BRK-B', 'CRCL', 'MSTR', 'NKE', 'LULU', 'KO', 'MCD', 'SBUX', 'TSN', 'WMT', 'COST', 'BABA', 'DIS', 'LLY', 'NVO', 'HIMS', 'UNH', 'OSCR', 'XOM', 'VZ', 'VGLT', 'BNDW', 'BND', 'IBIT', 'BOXX', 'GLDM']
@@ -161,7 +163,9 @@ def n(v):
 def div(a,b): return a/b if a is not None and b is not None and b>0 else None
 def mul(a,b): return a*b if a is not None else None
 def row(df,k):
-    return pd.to_numeric(df.loc[k],errors='coerce').sort_index(ascending=False) if k in df.index else pd.Series(dtype=float)
+    s=pd.to_numeric(df.loc[k],errors='coerce').sort_index(ascending=False) if k in df.index else pd.Series(dtype=float)
+    first=s.first_valid_index()
+    return s.loc[first:] if first is not None else s.iloc[:0]
 def ttm(s): return checked_ttm(s)
 def yoy(s):
     x=div(n(s.iloc[0]),n(s.iloc[4])) if len(s)>=5 else None
@@ -217,7 +221,14 @@ def fetch(symbol,previous=None):
     if not isinstance(estimates,pd.DataFrame):estimates=pd.DataFrame()
     ai=safe(lambda:t.income_stmt,pd.DataFrame()); ac=safe(lambda:t.cashflow,pd.DataFrame()); ab=safe(lambda:t.balance_sheet,pd.DataFrame())
     ai,ac,ab=[v if isinstance(v,pd.DataFrame) else pd.DataFrame() for v in (ai,ac,ab)]
+    frames=[normalize(v,k) for v,k in zip((f,q,bs,ai,ac,ab),('income','cash','balance')*2)]
+    # Only selected issuers with missing core statements; annual history also gets additional actual observations.
+    incomplete=any(v.empty for v in frames) or checked_ttm(row(frames[0],'Total Revenue')) is None or checked_ttm(row(frames[1],'Free Cash Flow')) is None or len(row(frames[3],'Total Revenue').dropna())<6
+    frames,sec_status=sec_fill(symbol,i.get('financialCurrency'),frames) if incomplete else (frames,{'status':'Yahoo 財報足夠','added':0})
+    f,q,bs,ai,ac,ab=frames
+    filing=last_period(f,('Total Revenue','Diluted EPS','Net Income')) or last_period(q,('Operating Cash Flow','Free Cash Flow')) or last_period(ai,('Total Revenue','Diluted EPS','Net Income'))
     annual_data=annual_history(ai,ac,ab,(previous or {}).get('annual_data'),i.get('financialCurrency'))
+    if sec_status.get('added'):annual_data['source']='Yahoo annual statements + SEC EDGAR same-currency reported facts; dated prior observations retained'
     free=row(q,'Free Cash Flow'); fcf=ttm(free); basis='TTM'
     if fcf is None:
         a=row(ac,'Free Cash Flow')
@@ -236,12 +247,17 @@ def fetch(symbol,previous=None):
     dcf_data=normalized_fcf(f,q,annual_data,shares) if profile=='standard' and valuation_eligible else {}
     if not dcf_data.get('reason'):dcf_data['reason']='缺正值 FCF、SBC、股份數、營收或季度對齊資料'
     debt=n(row(bs,'Total Debt').iloc[0]) if len(row(bs,'Total Debt')) else None
-    cash=n(row(bs,'Cash Cash Equivalents And Short Term Investments').iloc[0]) if len(row(bs,'Cash Cash Equivalents And Short Term Investments')) else None
+    cash_series=row(bs,'Cash Cash Equivalents And Short Term Investments')
+    if cash_series.empty:cash_series=row(bs,'Cash And Cash Equivalents')
+    cash=n(cash_series.iloc[0]) if len(cash_series) else None
+    # Net debt must use the same reporting period.
+    if not len(row(bs,'Total Debt')) or not len(cash_series) or row(bs,'Total Debt').index[0]!=cash_series.index[0]:cash=None
     net_debt=debt-cash if debt is not None and cash is not None else None
+    if net_debt is not None and filing and abs((pd.Timestamp(filing)-pd.Timestamp(row(bs,'Total Debt').index[0])).days)>120:net_debt=None
     annual=row(ai,'Diluted EPS') if profile=='standard' else pd.Series(dtype=float)
     histpeg,histgrowth,histpe=historical_peg(px,annual,curr,fc)
     if profile!='standard': peg['forward_peg']=None; peg['reason']='此類型不使用一般 PEG 模型'
-    eligible=i.get('quoteType')=='EQUITY' and sector not in ('Financial Services','Real Estate','',None) and curr and curr==fc and fcf and fcf>0 and shares and shares>0
+    eligible=typ=='EQUITY' and sector not in ('Financial Services','Real Estate','',None) and curr and curr==fc and fcf and fcf>0 and shares and shares>0
     def ret(k): return n((adj.iloc[-1]/adj.iloc[-k-1]-1)*100) if len(adj)>k else None
     prev=ttm(free.iloc[4:8]); fg=div(ttm(free),prev)
     metrics={'P/E':n(i.get('trailingPE')),'Forward PE':n(i.get('forwardPE')),'PEG (Yahoo)':n(i.get('trailingPegRatio')),'EV/EBITDA':n(i.get('enterpriseToEbitda')),'FCF殖利率%':mul(div(fcf,cap),100),'營收YoY%':mul(n(i.get('revenueGrowth')),100),'EPS YoY%':yoy(row(f,'Diluted EPS')),'FCF YoY%':(fg-1)*100 if fg is not None else None,'毛利率%':mul(n(i.get('grossMargins')),100),'營業利益率%':mul(n(i.get('operatingMargins')),100),'ROE%':mul(n(i.get('returnOnEquity')),100),'3M%':ret(63),'6M%':ret(126),'12M%':ret(252),'EPS修正30D':n(revision_score(rev,30)),'EPS修正7D':n(revision_score(rev,7)),'P/B':n(i.get('priceToBook')),'P/S':n(i.get('priceToSalesTrailing12Months')),'流動比率':n(i.get('currentRatio')),'負債/權益%':n(i.get('debtToEquity'))}
@@ -254,9 +270,11 @@ def fetch(symbol,previous=None):
         for k in ['FCF殖利率%','FCF YoY%','EV/EBITDA','PEG (Yahoo)','Forward PEG','Historical PEG (annual)']: metrics[k]=None
     hp=historical_pe(c,row(f,'Diluted EPS')) if len(c) and curr and curr==fc else pd.Series(dtype=float)
     annual_hp=annual_reference_pe(c,annual_data) if len(c) and curr and curr==fc else pd.Series(dtype=float)
-    quality=quality_check(px,n(c.iloc[-1]) if len(c) else None,cap if curr==fc else None,shares if curr==fc else None,n(i.get('trailingEps')) if curr==fc else None,n(i.get('trailingPE')) if curr==fc else None)
+    eps=n(i.get('trailingEps'))
+    if eps is None and curr and curr==fc:eps=checked_ttm(row(f,'Diluted EPS'))
+    quality=quality_check(px,n(c.iloc[-1]) if len(c) else None,cap if curr==fc else None,shares if curr==fc else None,eps if curr==fc else None,n(i.get('trailingPE')) if curr==fc else None)
     if curr!=fc: quality['warnings'].append('交易與財報幣別不同：每股估值需確認 ADR 及匯率口徑')
-    return {'ticker':symbol,'financial_currency':fc,'research_version':VERSION,'adjusted_history':adjusted,'earnings_surprise':surprise,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(h['Adj Close']) if 'Adj Close' in h else {},'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':source,'quote_time':qt,'metrics':metrics,'eps':n(i.get('trailingEps')),'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':str(max(q.columns).date()) if len(q.columns) else None,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
+    return {'ticker':symbol,'financial_currency':fc,'research_version':VERSION,'adjusted_history':adjusted,'earnings_surprise':surprise,'quality':quality,'sbc_ttm':checked_ttm(row(q,'Stock Based Compensation')),'valuation_eligible':valuation_eligible,'book':n(i.get('bookValue')) if valuation_eligible else None,'roe':n(i.get('returnOnEquity')),'bank':bank,'industry':industry,'health':risk,'annual_data':annual_data,'buffett':screen(annual_data,profile),'dcf_data':dcf_data,'ev':n(i.get('enterpriseValue')) if valuation_eligible else None,'revenue_ttm':checked_ttm(row(f,'Total Revenue')),'ebitda':checked_ttm(row(f,'EBITDA')),'net_debt':net_debt,'shares':shares,'market_risk':market_risk(h['Adj Close']) if 'Adj Close' in h else {},'fund_error':False,'model':MODEL,'sector':sector,'profile':profile,'fund_price':px,'peg_detail':peg,'name':i.get('shortName') or symbol,'price':px,'currency':curr,'quote_stamp':stamp,'fund_stamp':stamp,'quote_source':source,'quote_time':qt,'metrics':metrics,'eps':eps,'forward_eps':n(i.get('forwardEps')),'fcf_per_share':div(fcf,shares) if eligible else None,'fcf_basis':basis,'filing':filing,'data_repair':sec_status,'statement_periods':{'income':last_period(f,('Total Revenue','Diluted EPS','Net Income')),'cashflow':last_period(q,('Operating Cash Flow','Free Cash Flow')),'balance':last_period(bs,('Total Debt','Cash And Cash Equivalents','Cash Cash Equivalents And Short Term Investments'))},'capitalization':cap,'annual_reference_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in annual_hp.items() if n(v) is not None],'historical_pe':[[d.strftime('%Y-%m'),n(v)] for d,v in hp.items() if n(v) is not None],'error':None}
 def clean(obj):
     if isinstance(obj,dict): return {k:clean(v) for k,v in obj.items()}
     if isinstance(obj,(list,tuple)): return [clean(x) for x in obj]
@@ -267,7 +285,7 @@ def main():
     old=prior.get('stocks',{})
     stocks={}; failures=[]; success=0
     symbols=list(dict.fromkeys(primary+list(watch)+[s for peers in watch.values() for s in peers]))
-    quotes_only='--quotes' in sys.argv and prior.get('release')=='5.4' and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols) and all(old[s].get('research_version')==VERSION for s in primary if old[s].get('price') and not old[s].get('fund_error'))
+    quotes_only='--quotes' in sys.argv and prior.get('release')=='5.5' and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols) and all(old[s].get('research_version')==VERSION for s in primary if old[s].get('price') and not old[s].get('fund_error'))
     print(f'Portfolio Lab backend schema {VERSION}; mode: '+('quotes only' if quotes_only else 'FULL fundamental analysis'))
     if quotes_only:
         h=safe(lambda:yf.download(symbols,period='5d',interval='30m',auto_adjust=False,progress=False,threads=False),pd.DataFrame())
@@ -292,17 +310,22 @@ def main():
         for symbol,(local,cur,fx,units,source) in ADR_MAP.items():
             item=stocks.get(symbol,{});loc=stocks.get(local,{})
             item.pop('adr_reference',None)
+            item['adr_status']='本地股／幣別／財報口徑未通過'
             if item.get('error') or item.get('currency')!='USD' or loc.get('error') or loc.get('fund_stamp')!=stamp or loc.get('currency')!=cur or loc.get('financial_currency')!=cur or not loc.get('valuation_eligible') or loc.get('quality',{}).get('blocked'):continue
             try:
                 h=yf.Ticker(fx).history(period='5d',auto_adjust=False)
                 c=h['Close'].dropna();rate=n(c.iloc[-1]);qt=c.index[-1].timestamp()
-                if not rate or rate<=0 or not 0<=now.timestamp()-qt<=5*86400:continue
+                if not rate or rate<=0 or not 0<=now.timestamp()-qt<=5*86400:
+                    item['adr_status']='匯率缺漏或過舊';continue
                 lp=n(loc.get('price'));ap=n(item.get('price'));lqt=n(loc.get('quote_time'));aqt=n(item.get('quote_time'))
                 if not lp or not ap or not lqt or not aqt or not all(0<=now.timestamp()-t<=5*86400 for t in (lqt,aqt)):continue
                 factor=units/rate
-                if abs(ap/(lp*factor)-1)>.35:continue
+                if abs(ap/(lp*factor)-1)>.35:
+                    item['adr_status']='本地與美元股價換算差逾35%';continue
+                item['adr_status']='本地股及匯率已核對'
                 item['adr_reference']={'local':local,'currency':cur,'units_per_adr':units,'local_per_usd':rate,'fx_time':qt,'factor':factor,'source':source,'local_price':lp,'local_time':lqt}
-            except Exception as e:print('ADR check incomplete',symbol,type(e).__name__)
+            except Exception as e:
+                item['adr_status']='本地股／匯率查詢失敗';print('ADR check incomplete',symbol,type(e).__name__)
     if not quotes_only:
         for symbol in ('SOFI','NU','BNDX','BND','BNDW','VGLT'):
             if symbol not in stocks:continue
@@ -391,7 +414,7 @@ def main():
             alert_state[s]=zone
     ready=sum(stocks[s].get('research_version')==VERSION and not stocks[s].get('fund_error') and not stocks[s].get('error') for s in primary)
     print(f'Primary data snapshots at schema {VERSION}: {ready}/{len(primary)}')
-    payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':primary,'catalog':list(catalog),'selection':selection,'screen_primary':SCREEN_PRIMARY,'screen_groups':SCREEN_GROUPS,'release':'5.4','stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
+    payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':primary,'catalog':list(catalog),'selection':selection,'screen_primary':SCREEN_PRIMARY,'screen_groups':SCREEN_GROUPS,'release':'5.5','stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
     PATH.write_text(json.dumps(clean(payload),ensure_ascii=False,allow_nan=False,separators=(',',':')))
     print('Updated',success,'of',len(symbols),'alerts:',notes)
 if __name__=='__main__': main()

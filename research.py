@@ -14,7 +14,10 @@ def positive(x):return number(x) is not None and number(x)>0
 def row(df,*keys):
     if isinstance(df,pd.DataFrame):
         for k in keys:
-            if k in df.index:return pd.to_numeric(df.loc[k],errors='coerce').sort_index(ascending=False)
+            if k in df.index:
+                s=pd.to_numeric(df.loc[k],errors='coerce').sort_index(ascending=False)
+                first=s.first_valid_index()
+                if first is not None:return s.loc[first:]
     return pd.Series(dtype=float)
 def latest(s):return number(s.iloc[0]) if len(s) else None
 def ttm(s):
