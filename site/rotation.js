@@ -12,6 +12,11 @@ function freshStock(x,now=Date.now()){
 }
 function longScenario(x,years){
  if(isETF(x))return etfScenario(x,years);
+ if(SCENARIO_ONLY.has(x?.ticker)){
+  if(years!==5)return null;
+  const a=sectorScenario(x,settings[x.ticker]||defaultFor(x.ticker));if(!a?.exitPrices||!positiveNumber(x.price))return null;
+  const out={kind:'專屬五年營收退出情境',fallback:true,growth:null,pe:null};['bear','base','bull'].forEach((k,i)=>{const target=a.exitPrices[i],multiple=target/x.price;out[k]={target,multiple,cagr:(multiple**.2-1)*100}});return out;
+ }
  const e=x?.peg_detail||{},i=x?.valuation_inputs||{};
  if(!freshStock(x)||!['standard','financial'].includes(x.profile)||!x.valuation_eligible)return null;
  const epsOK=positiveNumber(e.fy0)&&positiveNumber(e.fy1)&&e.fy0_analysts>=2&&e.fy1_analysts>=2&&positiveNumber(e.fy1_pe);
@@ -99,7 +104,7 @@ function rotationPosition(s){
 }
 let rotationPreviousSource=null;
 function rotationView(){
- const s=$('stock').value,x=data.stocks[s];rotationPosition(s);
+ const s=$('stock').value,x=data.stocks[s];rotationPosition(s);exposureView();
  const years=Number($('rotation-years').value)||5,goal=$('rotation-goal').value||'growth',part=(Number($('rotation-part').value)||25)/100,rawFee=$('rotation-fee').value,fee=Number(rawFee)/100;
  const a=longScenario(x,years);portfolioScenario(years);portfolioRiskView();
  const candidates=list().filter(t=>t!==s&&data.stocks[t]?.currency&&data.stocks[t].currency===x?.currency);

@@ -53,13 +53,13 @@ function portfolioRiskView(){
   const sorted=a.slice().sort((x,y)=>y.v-x.v),maps=a.map(z=>dailyReturns(z.x)),cut=Date.now()-365*864e5;
   let keys=Object.keys(maps[0]||{}).filter(k=>Date.parse(k.split('|')[1])>=cut&&maps.every(m=>num(m[k]))).sort();
   const lastDate=keys.length?Date.parse(keys.at(-1).split('|')[1]):NaN,ready=keys.length>=120&&Date.now()-lastDate<=14*864e5;
-  let vol=null,top=[];if(ready){
+  let vol=null,top=[],riskPath=null;if(ready){
    let rs=keys.map(k=>maps.reduce((sum,m,j)=>sum+m[k]*a[j].v/total,0)),avg=rs.reduce((sum,v)=>sum+v,0)/rs.length;
-   vol=Math.sqrt(rs.reduce((sum,v)=>sum+(v-avg)**2,0)/(rs.length-1)*252)*100;
+   riskPath=labDrawdown(rs);vol=Math.sqrt(rs.reduce((sum,v)=>sum+(v-avg)**2,0)/(rs.length-1)*252)*100;
    for(let j=0;j<a.length;j++)for(let k=j+1;k<a.length;k++){let v=corr(keys.map(t=>maps[j][t]),keys.map(t=>maps[k][t]));if(num(v))top.push([a[j].s+' / '+a[k].s,v])}
    top.sort((x,y)=>y[1]-x[1]);
   }
-  return '<h3>'+esc(curr)+'</h3><div class="grid">'+tile('最大單一部位',sorted[0].s+' '+fmt(sorted[0].v/total*100)+'%')+tile('已報價部位模擬波動率',num(vol)?fmt(vol)+'%':'—')+tile('共同交易日',String(keys.length))+'</div><div class="checks">'+Object.entries(sectors).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div><b>'+esc(k)+'</b><span>'+fmt(v/total*100)+'%</span></div>').join('')+'</div>'+(top.length?'<p>相關性最高：'+top.slice(0,3).map(z=>esc(z[0])+' '+fmt(z[1])).join('、')+'</p>':'');
+  return '<h3>'+esc(curr)+'</h3><div class="grid">'+tile('最大單一部位',sorted[0].s+' '+fmt(sorted[0].v/total*100)+'%')+tile('已報價部位模擬波動率',num(vol)?fmt(vol)+'%':'—')+tile('模擬最大回撤',num(riskPath?.drawdown)?fmt(riskPath.drawdown)+'%':'—')+tile('共同交易日',String(keys.length))+'</div><div class="checks">'+Object.entries(sectors).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div><b>'+esc(k)+'</b><span>'+fmt(v/total*100)+'%</span></div>').join('')+'</div>'+(top.length?'<p>相關性最高：'+top.slice(0,3).map(z=>esc(z[0])+' '+fmt(z[1])).join('、')+'</p>':'');
  }).join('')+(missing.length?'<p class="hint">未納入：'+esc(missing.join('、'))+'；比例僅涵蓋已取得報價的部位。</p>':'')+(!Object.keys(groups).length?'<p class="hint">請先輸入持股數。</p>':'')+'<p class="hint">按幣別統計；以現在部位權重及共同調整後日報酬模擬，非真實歷史持倉，未穿透 ETF。</p>';
 }
 function forwardSamples(history,prices,days,predicate){

@@ -20,17 +20,20 @@ function transitionDCF(t,g,r,terminal){
 }
 function valuationDisplay(x,c,a){
  if(num(c.fair))return {...c,scenarioOnly:false};
+ const specialized=sectorDisplay(x,c,a);if(specialized)return specialized;
+ if(SCENARIO_ONLY.has(x?.ticker))return {...c,scenarioOnly:false};
  const p=scenarioPE(x);
  if(!p||!compatibleVersion(x?.research_version)||!validSettings(a))return {...c,scenarioOnly:false};
  return {...c,fair:p.values[1],buy:p.values[1]*(1-a.mos/100),sell:p.values[1]*(1+a.premium/100),scenarioOnly:true};
 }
 function qualityBlocked(x){return !!(x?.quality?.blocked||x?.quote_quality?.blocked)}
 function coverageView(x,c,a){
- const p=scenarioPE(x),i=x?.valuation_inputs||{},ev=i.scenario?.ev,t=i.scenario?.turn,issues=[...(x?.quality?.warnings||[]),...(x?.quote_quality?.warnings||[])],d=valuationDisplay(x,c,a);
+ const p=SCENARIO_ONLY.has(x?.ticker)?null:scenarioPE(x),i=SCENARIO_ONLY.has(x?.ticker)?{}:x?.valuation_inputs||{},ev=i.scenario?.ev,t=i.scenario?.turn,issues=[...(x?.quality?.warnings||[]),...(x?.quote_quality?.warnings||[])],d=valuationDisplay(x,c,a);
  const v=validSettings(a)?transitionDCF(t,a.g/100,a.r/100,a.tg/100):null;
  let cash=x?.currency||'',m=v=>num(v)?fmt(v)+' '+cash:'—',ranged=(label,values)=>'<tr><td>'+esc(label)+'</td>'+values.map(v=>'<td>'+esc(m(v))+'</td>').join('')+'</tr>';
  let s='<p class="hint">交叉檢查：'+(c.families||0)+' 類模型'+(issues.length?'；'+esc(issues.join('；')):'')+'。同類倍數不是獨立估值證據。情境不是已驗證合理價，不觸發買點或換股通知。</p>';
  if(x?.profile==='unsupported')s+='<p>ETF／REIT 等缺少專屬 NAV 或 FFO 資料，不套用個股估值。</p>';
+ if(d.name)s+='<p class="hint">專屬情境：'+esc(d.name)+'，請見個股專屬模型。</p>';
  if(p||ev||v){
   s+='<div class="wrap"><table><thead><tr><th>估值情境</th><th>保守</th><th>中性</th><th>樂觀</th></tr></thead><tbody>'+(p?ranged(p.label,p.values):'')+(ev?ranged('指定同業 EV/EBITDA（粗估）',ev.values):'')+(v?ranged('現金流改善 DCF（壓力測試）',v):'')+'</tbody></table></div>';
   if(p)s+='<p class="hint">EPS 基礎 '+esc(p.basis)+' '+fmt(p.eps)+'；P/E 假設 '+p.multiples.map(fmt).join(' / ')+' 倍'+(p.peers.length>=2?'；指定參考 '+p.peers.map(z=>esc(z.ticker)+' '+fmt(z.multiple)+'x').join('、'):'；無足夠指定同業，採固定研究情境')+'。跨產業／財年可能不直接可比。</p>';
