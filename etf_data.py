@@ -4,9 +4,9 @@ import pandas as pd
 import numpy as np
 from decision_data import finite
 
-KNOWN_ETFS=set('DRAM SMH SOXX QQQ QQQM VOO SPY VTI SCHD BOXX SGOV BIL BNDX BND IAGG GLDM GLD IAU'.split())
+KNOWN_ETFS=set('DRAM SMH SOXX QQQ QQQM VOO SPY VTI SCHD BOXX SGOV BIL BNDX BND IAGG GLDM GLD IAU VGLT VGIT TLT BNDW AGG IBIT FBTC BITB'.split())
 
-BOND_ETFS={'BNDX','BND','IAGG','SGOV','BIL','BOXX'}
+BOND_ETFS={'BNDX','BND','IAGG','SGOV','BIL','BOXX','VGLT','VGIT','TLT','BNDW','AGG'}
 GOLD_ETFS={'GLDM','GLD','IAU'}
 # Dated issuer reference, not a live quote. Frontend expires automatic defaults after 90 days.
 ISSUER_REFERENCE={'BNDX':{'as_of':'2026-12-10','duration':6.5,'ytm_pct':5.32,'maturity':8.2,'source':'Vanguard portfolio fundamentals','url':'https://advisors.vanguard.com/investments/products/bndx/vanguard-total-international-bond-etf'},'GLDM':{'as_of':'2026-09-30','expense_pct':0.10,'source':'SPDR GLDM official annual report','url':'https://www.spdrgoldshares.com/usa/gldm/'}}
@@ -86,7 +86,7 @@ def fund_snapshot(t,info,history,stamp,previous=None):
     # AUM is denominated in provider currency, not necessarily the trading currency.
     fund={'fetched':stamp,'category':ov.get('categoryName') or info.get('category'),'family':ov.get('family') or info.get('fundFamily'),'expense_pct':exp,'aum':positive(info.get('totalAssets')),'nav':nav,'pe':pe,'pb':pb,'pe_source':pe_source,'holdings':holdings,'sectors':secs,'assets':assets,'history':etf_history(history),'yield_pct':pct_fraction(info.get('yield'))}
     symbol=str(info.get('symbol') or getattr(t,'ticker','')).upper()
-    kind='bond' if symbol in BOND_ETFS else 'gold' if symbol in GOLD_ETFS else 'equity'
+    kind='bond' if symbol in BOND_ETFS else 'gold' if symbol in GOLD_ETFS else 'crypto' if symbol in {'IBIT','FBTC','BITB'} else 'equity'
     fund['asset_kind']=kind
     if kind=='bond':
         bonds=safe(lambda:fd.bond_holdings,pd.DataFrame())
@@ -96,6 +96,8 @@ def fund_snapshot(t,info,history,stamp,previous=None):
         fund['bond']={'duration':dur if dur and dur<=50 else None,'maturity':mat if mat and mat<=100 else None,
             'ratings':weight_rows(safe(lambda:fd.bond_ratings,{})), 'source':'Yahoo fund bond holdings' if dur or mat else None,
             'issuer_reference':ISSUER_REFERENCE.get(symbol),'hedge':'USD hedging; local currency exposure and hedging costs vary' if symbol=='BNDX' else None}
+        fund['pe']=fund['pb']=None;fund['pe_source']=None
+    if kind=='crypto':
         fund['pe']=fund['pb']=None;fund['pe_source']=None
     if kind=='gold':
         fund['gold']={'issuer_reference':ISSUER_REFERENCE.get(symbol),'physical':True}

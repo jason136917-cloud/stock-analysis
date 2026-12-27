@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 
 SEC='https://www.sec.gov/Archives/edgar/data/'
 VANGUARD='https://advisors.vanguard.com/investments/products/bndx/vanguard-total-international-bond-etf'
+VANGUARD_FUNDS={'BNDX':VANGUARD,'BND':'https://advisors.vanguard.com/investments/products/bnd/vanguard-total-bond-market-etf','BNDW':'https://advisors.vanguard.com/investments/products/bndw/vanguard-total-world-bond-etf','VGLT':'https://advisors.vanguard.com/investments/products/vglt/vanguard-long-term-treasury-etf'}
 SOFI=SEC+'1818874/000181887426000070/sofi-20260930.htm'
 NUFS=SEC+'1691493/000129281426005272/nufs3q26_6k.htm'
 NUPR=SEC+'1691493/000129281426005273/nupr3q26_6k.htm'
@@ -140,10 +141,10 @@ def parse_nu_pr(html,period,url):
                 if avg>0:add(out,'credit_cost_est',abs(v)*4/(avg*1000)*100,period,url,'單季信用成本 × 4 / 期初期末貸款均值；非官方 Cost of Risk','%','自行估算')
     return out
 
-def parse_vanguard(html,url=VANGUARD):
+def parse_vanguard(html,url=VANGUARD,symbol="BNDX"):
     """Only explicit label/value/date in a bounded section; no assumed as-of date."""
     t=plain(html);out={}
-    if not re.search(r'\bBNDX\b',t,re.I):return out
+    if not re.search(r'\b'+re.escape(symbol)+r'\b',t,re.I):return out
     datepat=r'(\d{1,2}/\d{1,2}/\d{4}|[A-Za-z]{3,9} \d{1,2}, \d{4})'
     def parse_date(x):
         for f in ['%m/%d/%Y','%B %d, %Y','%b %d, %Y']:
@@ -155,15 +156,15 @@ def parse_vanguard(html,url=VANGUARD):
             d=parse_date(m[2]);v=float(m[1])
             if unit=='years' and not 0<v<=50:continue
             if unit=='%' and not -10<=v<=30:continue
-            add(out,key,v,d,url,'Vanguard BNDX',unit)
+            add(out,key,v,d,url,'Vanguard '+symbol,unit)
     block=re.search(r'Fundamentals\s+as of\s+'+datepat+r'(.{0,1200}?)(?:Weighted exposures|Distribution by credit quality|$)',t,re.I)
-    if block and re.search(r'FUNDAMENTAL\s+BNDX',block[2],re.I):
+    if block and re.search(r'FUNDAMENTAL\s+'+re.escape(symbol)+r'\b',block[2],re.I):
         d=parse_date(block[1]);b=block[2]
         for key,lab,unit in [('ytm','Yield to maturity','%'),('duration','Average duration','years'),('maturity','Average effective maturity','years')]:
             m=re.search(lab+r'\s*([\d.]+)\s*\(?\s*(?:%|years?|YR)',b,re.I)
             if m:
                 v=float(m[1])
-                if (unit=='years' and 0<v<=50 or unit=='%' and -10<=v<=30) and (key not in out or (d and d>out[key]['as_of'])):add(out,key,v,d,url,'Vanguard BNDX',unit)
+                if (unit=='years' and 0<v<=50 or unit=='%' and -10<=v<=30) and (key not in out or (d and d>out[key]['as_of'])):add(out,key,v,d,url,'Vanguard '+symbol,unit)
     return out
 
 def seeds(symbol):
@@ -177,7 +178,11 @@ def seeds(symbol):
         add(out,'credit_cost',1788.7,p,NUPR,'集團；單季管理報表 Cost of Credit','USD m')
         add(out,'credit_cost_est',1788.7*4/(40.5*1000)*100,p,NUPR,'單季信用成本 × 4 / 期初期末貸款均值；非官方 Cost of Risk','%','自行估算')
     elif symbol=='BNDX':
-        for k,v,p,unit in [('duration',6.5,'2026-12-10','years'),('sec_yield',3.76,'2026-12-18','%'),('ytm',5.32,'2026-12-10','%'),('maturity',8.2,'2026-12-10','years')]:add(out,k,v,p,VANGUARD,'Vanguard BNDX',unit)
+        for k,v,p,unit in [('duration',6.5,'2026-12-10','years'),('sec_yield',3.76,'2026-12-18','%'),('ytm',5.32,'2026-12-10','%'),('maturity',8.2,'2026-12-10','years')]:add(out,k,v,p,VANGUARD,'Vanguard '+symbol,unit)
+    elif symbol in ('VGLT','BNDW','BND'):
+        values={'VGLT':(13.4,5.31,21.7),'BNDW':(6.1,5.33,8.2),'BND':(5.7,5.33,8.2)}[symbol]
+        for k,v,unit in zip(('duration','ytm','maturity'),values,('years','%','years')):
+            add(out,k,v,'2026-12-10',VANGUARD_FUNDS[symbol],'Vanguard '+symbol,unit)
     return out
 
 def filings(cik):
@@ -225,7 +230,7 @@ def official_snapshot(symbol,previous=None,stamp=None):
         for f in series:merge({k:f},True)
     merge(previous.get('fields',{}),True)
     try:
-        found=[parse_vanguard(get(VANGUARD))] if symbol=='BNDX' else sec_pull(symbol)
+        found=[parse_vanguard(get(VANGUARD_FUNDS[symbol]),VANGUARD_FUNDS[symbol],symbol)] if symbol in VANGUARD_FUNDS else sec_pull(symbol)
     except Exception as exc:
         print('official source unavailable',symbol,type(exc).__name__);found=[]
     confirmed=set()
