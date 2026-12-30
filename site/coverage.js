@@ -79,7 +79,7 @@ function referenceGap(x,d){
 // Presentation only. Never feeds the trading/notification qualification checks.
 function valuationBadge(x,d,originalLabel,originalKind){
  const fallback={label:originalLabel,kind:originalKind};
- if(isETF(x)||!quoteReady(x)||!positiveNumber(d?.fair)||x.quality?.blocked||x.health?.flags?.some(f=>f.level==='high'))return fallback;
+ if(isETF(x)||!quoteReady(x)||!positiveNumber(d?.fair)||(!d.prospectus&&x.quality?.blocked)||x.health?.flags?.some(f=>f.level==='high'))return fallback;
  const usable=d.scenarioOnly?(scenarioReady(x)||d.research||!!x.adr_reference):freshStock(x);
  if(!usable)return fallback;
  const gap=(x.price/d.fair-1)*100;

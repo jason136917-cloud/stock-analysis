@@ -20,7 +20,7 @@ function labRow(s){
  const x=data.stocks?.[s]||{},a=settings[s]||defaultFor(s),c=composite(x,a),q=data.groups?.[s]?.ratings?.[s]||{},sc=longScenario(x,5);
  if(isETF(x)){
   const v=etfValuation(x,a);
-  return {s,x,c,q,sc,d:{fair:v?.fair,buy:v?.low,sell:v?.high,scenarioOnly:true,name:v?.name,period:v?.period},label:quoteReady(x)?(v?'ETF 情境參考':'ETF 模型缺輸入'):'行情待更新',kind:quoteReady(x)&&v?'neutral':'uncertain',qualified:false,position:null,score:null,price:null,quality:null};
+  return {s,x,c,q,sc,fund:assetResearchSummary(x),d:{fair:v?.fair,buy:v?.low,sell:v?.high,scenarioOnly:true,name:v?.name,period:v?.period},label:quoteReady(x)?(v?'ETF 情境參考':'ETF 模型缺輸入'):'行情待更新',kind:quoteReady(x)&&v?'neutral':'uncertain',qualified:false,position:null,score:null,price:null,quality:null};
  }
  const state=labPriceState(x,c,a);
  const price=priceAssessment(x,c,state.qualified),scenario=raScore(x,state.d);return {s,x,c,q,sc,...state,price,scenario,score:price.score,quality:operatingQuality(s,x)};
@@ -36,15 +36,17 @@ function labWorkbench(){
  const selected=industryEl.value,groups=[...new Set(rows.map(groupOf))].sort();industryEl.innerHTML='<option value="">全部產業</option>'+groups.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'</option>').join('');industryEl.value=groups.includes(selected)?selected:'';
  const shown=labRank(rows.filter(r=>(!industryEl.value||groupOf(r)===industryEl.value)&&(scope==='all'||scope==='held'&&isHeld(r.s)||scope==='watch'&&!isHeld(r.s)||scope==='stock'&&!isETF(r.x)||scope==='etf'&&isETF(r.x)||scope==='review'&&r.kind==='uncertain')&&(!search||r.s.includes(search)||String(r.x.name||'').toUpperCase().includes(search))),order);
  const primary=failures.filter(s=>list().includes(s)),peers=failures.filter(s=>!list().includes(s));
- $('lab-counts').innerHTML=tile('我的清單',String(rows.length))+tile('已記錄持股',String(rows.filter(r=>isHeld(r.s)).length))+tile('有估值／情境',String(rows.filter(r=>num(r.d.fair)).length))+tile('完全缺估值',String(rows.filter(r=>!num(r.d.fair)).length));
+ $('lab-counts').innerHTML=tile('我的清單',String(rows.length))+tile('已記錄持股',String(rows.filter(r=>isHeld(r.s)).length))+tile('有估值／情境',String(rows.filter(r=>num(r.d.fair)||!!r.fund?.rates).length))+tile('完全缺估值',String(rows.filter(r=>!num(r.d.fair)&&!r.fund?.rates).length));
  $('lab-failures').textContent=[primary.length?'清單更新失敗：'+primary.join('、'):'',peers.length?'其他預載／同業更新失敗：'+peers.join('、'):''].filter(Boolean).join('｜');
  const p=v=>num(v)?fmt(v)+'%':'—',signed=v=>num(v)?(v>0?'+':'')+fmt(v)+'%':'—';
  root.innerHTML=shown.length?shown.map(r=>{
+  if(r.fund)return renderAssetCard(r,groupOf(r));
   const sc=r.sc,ready=freshStock(r.x),quote=quoteReady(r.x),risk=riskSnapshot(r.x),mark=r.d.scenarioOnly?'情境中值':r.badge?.reference?'模型合理價（參考）':'模型合理價';
   return '<article class="lab-stock"><div class="lab-stock-head"><button class="lab-symbol" data-lab-symbol="'+esc(r.s)+'">'+esc(r.s)+'</button><span class="signal '+(r.badge?.kind||r.kind)+'">'+esc(r.badge?.label||r.label)+'</span></div><div class="lab-name">'+esc(r.x.name||r.s)+' · '+esc(groupOf(r))+(isHeld(r.s)?' · 持有':'')+'</div><div class="lab-metrics">'+tile('股價'+(quote?'':'（未核對）'),positiveNumber(r.x.price)?fmt(r.x.price)+' '+(r.x.currency||''):'—')+tile(mark,fmt(r.d.fair))+tile(r.d.scenarioOnly?'相對情境中值':'相對合理價'+(r.qualified?'':'（未確認）'),signed(r.position))+tile('5 年中性年化'+(sc?.fallback?'（替代情境）':''),p(sc?.base?.cagr))+tile(r.d.scenarioOnly?'情境價格吸引力':'現價吸引力',raScoreText(r.x,r.c,r.d,r.qualified))+tile('經營表現（成長／獲利）',num(r.quality)?fmt(r.quality)+' / 100':'—')+tile('自訂五因子',ready&&num(r.q.Quant)?fmt(r.q.Quant)+' / 100':'—')+tile('一年最大回撤',risk.marketReady?p(risk.drawdown):'—')+'</div>'+(r.d.name?'<p class="hint">'+esc(r.d.name)+(r.d.period?' · '+esc(r.d.period):'')+'</p>':'')+(r.qualified?'<p class="lab-thresholds">買進參考 ≤ '+fmt(r.d.buy)+'　減碼參考 ≥ '+fmt(r.d.sell)+'</p>':'')+'</article>';
  }).join(''):'<p class="hint">沒有符合條件的標的。</p>';
  root.querySelectorAll('[data-lab-symbol]').forEach(e=>e.onclick=()=>select(e.dataset.labSymbol));
  $('lab-result-count').textContent=shown.length+' / '+rows.length+' 檔';
+
 }
 function labDiagnostics(x,c,a){
  const target=$('lab-diagnostics');if(!target)return;

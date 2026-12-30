@@ -22,6 +22,6 @@ function officialBankView(s){
  return '<details open><summary>銀行官方信用風險與專屬評分</summary><div class="grid">'+tile('SOFI 銀行五因子',num(a?.bank_rating?.score)?fmt(a.bank_rating.score)+'/100':'—')+tile('NU 銀行五因子',num(b?.bank_rating?.score)?fmt(b.bank_rating.score)+'/100':'—')+tile(s+' 評分覆蓋率',num(r.coverage)?fmt(r.coverage)+'%':'—')+'</div><div class="grid">'+f+'</div><p class="hint">銀行自訂分數（非 Seeking Alpha）。信用成本、逾放採原始口徑；信用趨勢只比較同公司相鄰季度，覆蓋不足 70% 或缺因子時不給總分。資本評分為啟發式，非監管合規判定。</p><h3>SOFI 官方財報</h3>'+officialTable(a,subset('SOFI'),150)+'<h3>NU 官方財報</h3>'+officialTable(b,subset('NU'),150)+'<p class="hint">SOFI 公允價值貸款損失部分進入公允價值變動，單季淨核銷率不可直接與 NU 信用成本或 NPL 比較；NU 無統一集團資本適足率。SOFI 的逾期本金是金額，不是 NPL 比率。最近查核：'+esc(o.checked_at?date(o.checked_at):'待完整更新')+'。</p>'+officialHistory(x,subset(s))+'</details>';
 }
 function officialBondView(x){
- if(x?.ticker!=='BNDX')return '';
+ if(!['BND','BNDW','BNDX','VGLT'].includes(x?.ticker))return '';
  return '<h3>Vanguard 官方債券數據</h3>'+officialTable(x,bondLabels,90)+'<p class="hint">各欄保留自己的發行商基準日。SEC Yield、YTM 與配息率不同；抓取失敗沿用已知發布值，不把抓取日期當作資料日期。最近查核：'+esc(x.official?.checked_at?date(x.official.checked_at):'待完整更新')+'。</p>'+officialHistory(x,bondLabels);
 }

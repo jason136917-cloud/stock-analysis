@@ -40,7 +40,7 @@ function raManual(x,o){
  return quoteReady(x)&&o.confirmed&&o.currency===x.currency&&raDate(o.period)&&/^https?:\/\//i.test(o.source||'')&&(positiveNumber(o.eps)||positiveNumber(o.revenueM)&&positiveNumber(o.sharesM));
 }
 function raPeerAnchor(x,key){
- const ps=(data.groups?.[x.ticker]?.peers||[]).map(s=>data.stocks?.[s]).filter(p=>scenarioReady(p)&&p.valuation_eligible&&p.industry&&p.industry===x.industry&&p.profile===x.profile);
+ const ps=(data.groups?.[x.ticker]?.peers||[]).map(s=>data.stocks?.[s]).filter(p=>scenarioReady(p)&&p.valuation_eligible&&p.industry&&p.industry===x.industry&&p.profile===x.profile&&(!/\.TW(O)?$/.test(x.ticker)||p.currency===x.currency&&/\.TW(O)?$/.test(p.ticker)));
  const rows=ps.map(p=>({ticker:p.ticker,v:key==='pe'?p.peg_detail?.fy1_analysts>=2?p.peg_detail.fy1_pe:null:key==='ps'?p.metrics?.['P/S']:positiveNumber(p.ev)&&positiveNumber(p.revenue_ttm)?p.ev/p.revenue_ttm:null})).filter(z=>positiveNumber(z.v)&&z.v<100);
  return rows.length>=2?{v:ssMedian(rows.map(z=>z.v)),label:'同產業 '+rows.map(z=>z.ticker+' '+fmt(z.v)+'×').join('、')}:null;
 }
@@ -49,6 +49,7 @@ function raReference(x,ref,key,o){
  const peer=raPeerAnchor(x,key);
  if(peer)return peer;
  if(key==='pe'&&!o.confirmed&&positiveNumber(x.valuation_inputs?.historical_pe))return {v:x.valuation_inputs.historical_pe,label:'歷史 TTM P/E 中位數作期末倍數假設'};
+ if(/\.TW(O)?$/.test(x.ticker))return null;
  const v=key==='pe'?ref?.forward_pe:key==='ps'?ref?.ps:ref?.ev_sales;
  if(!positiveNumber(v))return null;
  // Normalize a single dated market observation; not a claim that the sector is fairly priced.
@@ -66,7 +67,7 @@ function raGrowth(x,p,o,kind){
 function raScenario(x,a,seen=false){
  if(!raCatalog||!x||isETF(x)||!validSettings(a)||!quoteReady(x))return null;
  const p=raProfile(x),o=raOverrides[x.ticker]||{},manual=raManual(x,o);
- if(!p||p.mode==='special')return null;
+ if(!p||p.mode==='special'||x.ticker==='ANT'&&!manual)return null;
  // Verified cross-listed shares use the local financial statements and FX exactly once.
  if(!manual&&!seen&&x.adr_reference){
   const r=x.adr_reference,loc=data.stocks?.[r.local];

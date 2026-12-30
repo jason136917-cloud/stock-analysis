@@ -98,6 +98,7 @@ function bankScenario(x,a,o){
 }
 function sectorScenario(x,a){
  if(!x||!validSettings(a))return null;
+ if(x.ticker==='ANT')return antIPOScenario(x,a,sectorSettings.ANT||{});
  if(x.ticker==='MSTR')return treasuryScenario(x,sectorSettings[x.ticker]||{});
  if(x.adr_reference&&(!x.valuation_eligible||['SKHY','ASML','TSM','NVO'].includes(x.ticker))){const z=adrScenario(x,sectorSettings[x.ticker]||{});if(z)return z;}
  if(!ssStockReady(x))return null;
@@ -173,12 +174,12 @@ function sectorView(s,x,a){
  else if(s==='CRCL'){field('margin','替代模型淨利率 %',-30,50,.1,12);field('pe','P/E 中值',1,100,.1,18);field('supply','平均流通量（百萬美元）',0,1e6,1);field('yield','儲備收益率 %',0,15,.01);field('retained','扣分潤後保留比例 %',0,100,.1);field('other','其他全年營收（百萬）',0,1e6,1);field('opex','全年營業費用（百萬）',0,1e6,1)}
  else if(isFund){if(s==='BOXX')field('cashRate','一年扣費後報酬 %',-10,25,.01);else if(assetKind(x)==='bond')field('duration','存續期間（年）',.01,50,.01)}
  else if(!x.bank&&(SECTOR_PRESETS[s]||x.profile==='standard'&&!positiveNumber(x.eps))){
-  const p=SECTOR_PRESETS[s]||{g:10,m:2,dil:5};field('g','前五年營收年成長 %',-30,100,.1,p.g);field('m','期末 EV/Sales（倍）',.1,30,.1,p.m);field('dil','每年股數稀釋 %',0,30,.1,p.dil);field('margin','第5年股權現金流率 %（額外試算）',-30,50,.1,12);field('target','第5年營收（百萬，覆蓋成長假設）',0,1e6,1);
+  const p=SECTOR_PRESETS[s]||{g:10,m:2,dil:5};field('g','前五年營收年成長 %',-30,100,.1,p.g);field('m',s==='ANT'?'期末 P/S（倍）':'期末 EV/Sales（倍）',.1,30,.1,p.m);field('dil','每年股數稀釋 %',0,30,.1,p.dil);if(s!=='ANT')field('margin','第5年股權現金流率 %（額外試算）',-30,50,.1,12);field('target','第5年營收（百萬，覆蓋成長假設）',0,1e6,1);
   if(s==='AMZN'){field('aws','AWS 營收（百萬）',0,1e6,1);field('ads','廣告營收（百萬）',0,1e6,1);field('retail','其餘不重複營收（百萬）',0,1e6,1)}
  }
  const relevant=isFund||!!v||fields.length||x.bank;
  box.hidden=!relevant;if(!relevant){box.innerHTML='';return}
- box.innerHTML='<h3>產業專屬估值／情境</h3>'+(v?'<p><b>'+esc(v.name)+'</b></p><div class="grid">'+['悲觀','中性','樂觀'].map((n,i)=>tile(n,fmt(v.values[i])+' '+(x.currency||''))).join('')+'</div><p>'+esc(v.detail)+'</p>'+(v.secondary?'<p class="hint">'+esc(v.secondary)+'</p>':''):'<p class="hint">缺少可驗證模型輸入。跨幣別 ADR 需本地股、匯率及換算口徑有效；請核對財報期間、交易幣別、股數、營收／淨負債，或 ETF 基金 P/E、存續期間等資料。沒有資料不以現價充當合理價。</p>')+(fields.length?'<details><summary>調整專屬情境假設</summary><div class="inputs">'+fields.join('')+'</div><button id="sector-save">儲存情境</button> <button id="sector-reset" class="secondary">恢復預設</button></details>':'')+'<p class="hint">專屬情境不等於正式買賣價格，亦不觸發模型價格提醒。</p>';
+ box.innerHTML='<h3>產業專屬估值／情境</h3>'+(v?'<p><b>'+esc(v.name)+'</b></p><div class="grid">'+['悲觀','中性','樂觀'].map((n,i)=>tile(n,fmt(v.values[i])+' '+(x.currency||''))).join('')+'</div><p>'+esc(v.detail)+'</p>'+(v.prospectus?'<p><a href="'+esc(v.source)+'" target="_blank" rel="noopener">IPO 官方招股書</a> · <a href="https://www.anthropic.com/news/ipo-close" target="_blank" rel="noopener">IPO 完成公告</a></p>':'')+(v.secondary?'<p class="hint">'+esc(v.secondary)+'</p>':''):'<p class="hint">缺少可驗證模型輸入。跨幣別 ADR 需本地股、匯率及換算口徑有效；請核對財報期間、交易幣別、股數、營收／淨負債，或 ETF 基金 P/E、存續期間等資料。沒有資料不以現價充當合理價。</p>')+(fields.length?'<details><summary>調整專屬情境假設</summary><div class="inputs">'+fields.join('')+'</div><button id="sector-save">儲存情境</button> <button id="sector-reset" class="secondary">恢復預設</button></details>':'')+'<p class="hint">專屬情境不等於正式買賣價格，亦不觸發模型價格提醒。</p>';
  if(fields.length){
   $('sector-save').onclick=()=>{try{const v={};box.querySelectorAll('[data-sector-key]').forEach(e=>{if(e.value!=='')v[e.dataset.sectorKey]=Number(e.value)});sectorSettings=sectorValidate({...sectorSettings,[s]:v});localStorage.setItem(SECTORKEY,JSON.stringify(sectorSettings));refreshViews(s)}catch{alert('請檢查數值範圍；設定未保存')}};
   $('sector-reset').onclick=()=>{delete sectorSettings[s];localStorage.setItem(SECTORKEY,JSON.stringify(sectorSettings));refreshViews(s)};
