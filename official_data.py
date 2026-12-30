@@ -151,7 +151,7 @@ def parse_vanguard(html,url=VANGUARD,symbol="BNDX"):
             try:return datetime.strptime(x,f).date().isoformat()
             except ValueError:pass
     for key,label,unit in [('sec_yield','30.day SEC yield','%'),('duration','Average duration','years'),('ytm','Yield to maturity','%'),('maturity','Average effective maturity','years')]:
-        m=re.search(label+r'\s*([\d.]+)\s*(?:%|YR|years?)\s*(?:as of|As of)\s*'+datepat,t,re.I)
+        m=re.search(label+r'\s*([\d.]+)\s*(?:%|YR|years?)\s*(?:[A-Za-z]\s+)?(?:as of|As of)\s*'+datepat,t,re.I)
         if m:
             d=parse_date(m[2]);v=float(m[1])
             if unit=='years' and not 0<v<=50:continue
@@ -183,6 +183,10 @@ def seeds(symbol):
         values={'VGLT':(13.4,5.31,21.7),'BNDW':(6.1,5.33,8.2),'BND':(5.7,5.33,8.2)}[symbol]
         for k,v,unit in zip(('duration','ytm','maturity'),values,('years','%','years')):
             add(out,k,v,'2026-12-10',VANGUARD_FUNDS[symbol],'Vanguard '+symbol,unit)
+    if symbol in ('BND','BNDW','BNDX'):
+        y,d,dur={'BND':(5.11,'2026-12-28',5.7),'BNDW':(4.41,'2026-11-30',6.1),'BNDX':(3.76,'2026-12-28',6.5)}[symbol]
+        add(out,'sec_yield',y,d,VANGUARD_FUNDS[symbol],'Vanguard '+symbol)
+        add(out,'duration',dur,'2026-11-30',VANGUARD_FUNDS[symbol],'Vanguard '+symbol,'years')
     return out
 
 def filings(cik):

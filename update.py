@@ -141,7 +141,7 @@ if not isinstance(selection,dict) or any(not isinstance(selection.get(k),list) o
 
 # Merge in new defaults even when an older optional catalog/selection exists.
 # Existing explicit custom public peer lists remain authoritative.
-catalog={**catalog,**SCREEN_CATALOG,**{v[0]:[] for v in ADR_MAP.values()}}
+catalog={**{v[0]:[] for v in ADR_MAP.values()},**catalog,**SCREEN_CATALOG}
 selection={**selection,'primary':list(dict.fromkeys(selection['primary']+SCREEN_PRIMARY)),
            'peer_only':[x for x in selection['peer_only'] if x not in SCREEN_PRIMARY]}
 primary=list(dict.fromkeys([s for s in public_watch if s not in selection['peer_only']]+selection['primary']))
@@ -285,7 +285,7 @@ def main():
     old=prior.get('stocks',{})
     stocks={}; failures=[]; success=0
     symbols=list(dict.fromkeys(primary+list(watch)+[s for peers in watch.values() for s in peers]))
-    quotes_only='--quotes' in sys.argv and prior.get('release')=='5.5' and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols) and all(old[s].get('research_version')==VERSION for s in primary if old[s].get('price') and not old[s].get('fund_error'))
+    quotes_only='--quotes' in sys.argv and prior.get('release')=='5.6.1' and prior.get('research_version')==VERSION and prior.get('model')==MODEL and all(s in old for s in symbols) and all(old[s].get('research_version')==VERSION for s in primary if old[s].get('price') and not old[s].get('fund_error'))
     print(f'Portfolio Lab backend schema {VERSION}; mode: '+('quotes only' if quotes_only else 'FULL fundamental analysis'))
     if quotes_only:
         h=safe(lambda:yf.download(symbols,period='5d',interval='30m',auto_adjust=False,progress=False,threads=False),pd.DataFrame())
@@ -414,7 +414,7 @@ def main():
             alert_state[s]=zone
     ready=sum(stocks[s].get('research_version')==VERSION and not stocks[s].get('fund_error') and not stocks[s].get('error') for s in primary)
     print(f'Primary data snapshots at schema {VERSION}: {ready}/{len(primary)}')
-    payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':primary,'catalog':list(catalog),'selection':selection,'screen_primary':SCREEN_PRIMARY,'screen_groups':SCREEN_GROUPS,'release':'5.5','stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
+    payload={'research_version':VERSION,'model':MODEL,'updated':stamp,'watch':primary,'catalog':list(catalog),'selection':selection,'screen_primary':SCREEN_PRIMARY,'screen_groups':SCREEN_GROUPS,'release':'5.6.1','stocks':stocks,'groups':groups,'history':hist,'failures':failures,'alerts':notes,'alert_state':alert_state,'alert_events':alert_events}
     PATH.write_text(json.dumps(clean(payload),ensure_ascii=False,allow_nan=False,separators=(',',':')))
     print('Updated',success,'of',len(symbols),'alerts:',notes)
 if __name__=='__main__': main()

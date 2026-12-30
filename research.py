@@ -131,7 +131,8 @@ def composite(inputs,a=None):
         if positive(inputs.get('book')) and positive(roe) and roe>=t and roe<=.5:
             add('合理 P/B（穩定成長）',inputs['book']*(roe-t)/(r-t),40)
     if not models:return {'models':[],'fair':None,'buy':None,'sell':None,'spread':None,'families':0}
-    w=sum(m['weight'] for m in models)
-    fair=sum(m['value']*m['weight'] for m in models)/w
+    # Equal family weight prevents multiple correlated P/E and EV models from voting several times.
+    families={m['family'] for m in models}
+    fair=sum(sum(m['value']*m['weight'] for m in models if m['family']==f)/sum(m['weight'] for m in models if m['family']==f) for f in families)/len(families)
     low=min(m['value'] for m in models);high=max(m['value'] for m in models)
     return {'models':models,'families':len(set(m['family'] for m in models)),'fair':fair,'buy':min(fair*(1-mos),low),'sell':max(fair*(1+premium),high),'spread':(high/low-1) if len(models)>1 else None}
